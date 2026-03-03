@@ -1,9 +1,10 @@
-package com.lisi.fitness.fitness_platform2.entity;
+package com.lisi.fitness.fitness_platform2.entity.PO;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import org.apache.ibatis.type.Alias;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.lisi.fitness.fitness_platform2.constant.enums.RoleEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.GenderEnum;
@@ -23,7 +24,8 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 @Alias("User")
-public class User implements Serializable {
+@TableName("sys_user")
+public class UserPO implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
