@@ -18,6 +18,10 @@ public enum GradeEnum {
     GradeEnum(String description) {
         this.description = description;
     }
+
+    public String getDescription() {
+        return description;
+    }
     @JsonValue
     public String getValue() {
         return this.name();
