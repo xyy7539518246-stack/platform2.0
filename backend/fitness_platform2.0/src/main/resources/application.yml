@@ -19,7 +19,7 @@ spring:
       max-lifetime: 1800000     # 连接最大存活时间（30分钟）
 
 # MyBatis 配置
-mybatis:
+MyBatis- plus:
   # Mapper XML文件路径（对应resources/mapper目录下的所有XML）
   mapper-locations: classpath:mapper/**/*.xml
   # 实体类别名包（简化XML中的类名，无需写全限定名）
@@ -28,6 +28,12 @@ mybatis:
   configuration:
     map-underscore-to-camel-case: true  # 开启下划线转驼峰（如user_id → userId）
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 打印SQL日志（开发环境用，生产环境关闭）
+    # 全局配置
+  global-config:
+    db-config:
+      logic-delete-field: isDeleted  # 全局逻辑删除字段
+      logic-delete-value: 1  # 逻辑已删除值
+      logic-not-delete-value: 0  # 逻辑未删除值
 
 # 服务器配置（可选）
 server:
