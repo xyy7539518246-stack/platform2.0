@@ -16,8 +16,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * 锻炼动作控制器
- * 提供锻炼动作的增删改查功能接口
+ * 健身动作管理控制器
+ * 提供健身动作的增删改查功能
  */
 @RestController
 @RequestMapping("/exercise-action")
@@ -30,59 +30,72 @@ public class ExerciseActionController {
     private ExerciseActionMapper exerciseActionMapper;
 
     /**
-     * 新增锻炼动作
-     * 将前端传递的请求数据转换为持久化对象，设置默认状态后保存到数据库
-     * @param request 创建锻炼动作的请求对象，包含动作名称、描述、目标肌群等信息
-     * @return 返回操作结果，success 表示创建成功
+     * 新增健身动作
+     * 将请求参数复制到实体对象并保存到数据库
+     *
+     * @param request 创建请求参数（包含动作名称、难度等级、目标肌群）
+     * @return 操作结果（true-成功，false-失败）
      */
     @PostMapping
     public Result<Boolean> create(@RequestBody @Validated ExerciseActionCreateRequest request) {
+        // 创建新的动作实体
         ExerciseActionPO po = new ExerciseActionPO();
+        // 将请求参数复制到实体对象
         BeanUtils.copyProperties(request, po);
-        po.setStatus(1); // 默认启用
+        // 设置默认状态为启用
+        po.setStatus(1);
+        // 调用服务层保存
         boolean success = exerciseActionService.save(po);
         return Result.success(success);
     }
 
     /**
-     * 修改锻炼动作
-     * 根据请求中的 ID 更新已有的锻炼动作信息
-     * @param request 更新锻炼动作的请求对象，必须包含要更新的动作 ID
-     * @return 返回操作结果，success 表示更新成功
+     * 修改健身动作信息
+     * 根据 ID 更新已有的健身动作
+     *
+     * @param request 更新请求参数（包含动作 ID 及需要更新的字段）
+     * @return 操作结果（true-成功，false-失败）
      */
     @PutMapping
     public Result<Boolean> update(@RequestBody @Validated ExerciseActionUpdateRequest request) {
+        // 创建动作实体用于更新
         ExerciseActionPO po = new ExerciseActionPO();
+        // 将请求参数复制到实体对象
         BeanUtils.copyProperties(request, po);
+        // 调用服务层更新
         boolean success = exerciseActionService.updateById(po);
         return Result.success(success);
     }
 
     /**
-     * 根据 ID 查询单个锻炼动作详情
-     * 从数据库获取指定 ID 的动作信息并转换为响应对象返回
-     * @param id 锻炼动作的唯一标识 ID
-     * @return 返回锻炼动作的详细信息，包括名称、描述、目标肌群、难度等级等
+     * 根据 ID 查询健身动作详情
+     *
+     * @param id 动作 ID
+     * @return 动作详情响应对象
      */
     @GetMapping("/{id}")
     public Result<ExerciseActionDetailResponse> getById(@PathVariable Long id) {
+        // 从数据库查询动作信息
         ExerciseActionPO po = exerciseActionService.getById(id);
         if (po == null) {
             return Result.fail("动作不存在");
         }
+        // 将 PO 转换为响应 DTO
         ExerciseActionDetailResponse response = new ExerciseActionDetailResponse();
         BeanUtils.copyProperties(po, response);
         return Result.success(response);
     }
 
     /**
-     * 查询所有锻炼动作列表
-     * 获取系统中所有的锻炼动作信息并以列表形式返回
-     * @return 返回所有锻炼动作的列表，每个动作包含完整的详细信息
+     * 查询所有健身动作列表
+     *
+     * @return 健身动作列表
      */
     @GetMapping("/list")
     public Result<List<ExerciseActionDetailResponse>> list() {
+        // 查询所有动作
         List<ExerciseActionPO> poList = exerciseActionService.list();
+        // 将 PO 列表转换为响应 DTO 列表
         List<ExerciseActionDetailResponse> responseList = poList.stream()
                 .map(po -> {
                     ExerciseActionDetailResponse res = new ExerciseActionDetailResponse();
@@ -94,14 +107,16 @@ public class ExerciseActionController {
     }
 
     /**
-     * 根据目标肌群查询锻炼动作
-     * 支持按肌群筛选动作，方便用户针对性地查找训练动作
-     * @param targetMuscle 目标肌群名称，如"胸部"、"背部"、"腿部"等
-     * @return 返回指定肌群的所有锻炼动作列表
+     * 根据目标肌群查询健身动作
+     *
+     * @param targetMuscle 目标肌群名称
+     * @return 符合条件的健身动作列表
      */
     @GetMapping("/by-muscle")
     public Result<List<ExerciseActionDetailResponse>> getByTargetMuscle(@RequestParam String targetMuscle) {
+        // 调用 Mapper 根据目标肌群查询
         List<ExerciseActionPO> poList = exerciseActionMapper.selectByTargetMuscle(targetMuscle);
+        // 将 PO 列表转换为响应 DTO 列表
         List<ExerciseActionDetailResponse> responseList = poList.stream()
                 .map(po -> {
                     ExerciseActionDetailResponse res = new ExerciseActionDetailResponse();
@@ -113,13 +128,14 @@ public class ExerciseActionController {
     }
 
     /**
-     * 删除锻炼动作
-     * 根据 ID 从数据库中删除指定的锻炼动作记录
-     * @param id 要删除的锻炼动作的唯一标识 ID
-     * @return 返回操作结果，success 表示删除成功
+     * 删除健身动作
+     *
+     * @param id 动作 ID
+     * @return 操作结果（true-成功，false-失败）
      */
     @DeleteMapping("/{id}")
     public Result<Boolean> delete(@PathVariable Long id) {
+        // 调用服务层删除
         return Result.success(exerciseActionService.removeById(id));
     }
 }
