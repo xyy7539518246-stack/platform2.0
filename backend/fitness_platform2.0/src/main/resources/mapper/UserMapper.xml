@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lisi.fitness.fitness_platform2.mapper.UserMapper">
+
+    <resultMap id="BaseResultMap" type="com.lisi.fitness.fitness_platform2.entity.PO.UserPO">
+        <id column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="phone" property="phone"/>
+        <result column="age" property="age"/>
+        <result column="gender" property="gender"/>
+        <result column="role" property="role"/>
+        <result column="grade" property="grade"/>
+        <result column="height" property="height"/>
+        <result column="weight" property="weight"/>
+        <result column="fitnessgoal" property="fitnessgoal"/>
+        <result column="register_time" property="registerTime"/>
+        <result column="login_time" property="loginTime"/>
+        <result column="status" property="status"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="email" property="email"/>
+        <result column="birthday" property="birthday"/>
+    </resultMap>
+
+    <select id="findByUsername" resultType="com.lisi.fitness.fitness_platform2.entity.PO.UserPO">
+        SELECT * FROM sys_user
+        WHERE username = #{username}
+          AND is_deleted = 0
+    </select>
+
+    <select id="findByPhone" resultType="com.lisi.fitness.fitness_platform2.entity.PO.UserPO">
+        SELECT * FROM sys_user
+        WHERE phone = #{phone}
+          AND is_deleted = 0
+    </select>
+
+    <select id="findByEmail" resultType="com.lisi.fitness.fitness_platform2.entity.PO.UserPO">
+        SELECT * FROM sys_user
+        WHERE email = #{email}
+          AND is_deleted = 0
+    </select>
+
+</mapper>
