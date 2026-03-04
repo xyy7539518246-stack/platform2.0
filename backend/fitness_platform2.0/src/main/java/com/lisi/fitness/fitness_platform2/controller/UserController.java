@@ -21,10 +21,14 @@ public class UserController {
 
     @PostMapping("/register")
     public Result<Boolean> register(@RequestBody @Validated UserRegisterRequest request) {
+        if (!request.getPassword().equals(request.getConfirmPassword())) {
+            return Result.fail("两次输入的密码不一致");
+        }
+
         UserPO user = new UserPO();
         BeanUtils.copyProperties(request, user);
 
-        boolean success = userService.register(user);
-        return Result.success(success);
+        userService.register(user);
+        return Result.success(null);
     }
 }

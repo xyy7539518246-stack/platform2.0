@@ -1,6 +1,7 @@
 package com.lisi.fitness.fitness_platform2.service.Impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.RoleEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.StatusEnum;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
@@ -59,6 +60,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         user.setRole(RoleEnum.USER);
         user.setStatus(StatusEnum.NORMAL);
+        user.setGrade(GradeEnum.BEGINNER);
         user.setRegisterTime(LocalDateTime.now());
         user.setIsDeleted(false);
 
