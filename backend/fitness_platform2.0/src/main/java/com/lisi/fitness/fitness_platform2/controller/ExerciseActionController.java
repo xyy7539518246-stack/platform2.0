@@ -1,9 +1,9 @@
 package com.lisi.fitness.fitness_platform2.controller;
 
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.ExerciseActionCreateRequest;
+import com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.ExerciseActionUpdateRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.ExerciseActionDetailResponse;
-import com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO;
 import com.lisi.fitness.fitness_platform2.mapper.ExerciseActionMapper;
 import com.lisi.fitness.fitness_platform2.service.ExerciseActionService;
 import com.lisi.fitness.fitness_platform2.util.Result;

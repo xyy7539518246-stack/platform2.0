@@ -1,7 +1,7 @@
 package com.lisi.fitness.fitness_platform2.service;
 
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO;
+import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
  * 锻炼动作业务逻辑层接口
