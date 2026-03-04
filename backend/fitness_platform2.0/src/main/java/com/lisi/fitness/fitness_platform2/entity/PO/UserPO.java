@@ -1,4 +1,6 @@
 package com.lisi.fitness.fitness_platform2.entity.PO;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
@@ -32,6 +34,7 @@ public class UserPO implements Serializable {
     /**
      * 用户 ID（主键）
      */
+    @TableId(type = IdType.AUTO)
     private Long userId;
 
     /**
