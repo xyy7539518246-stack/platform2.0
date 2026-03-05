@@ -31,9 +31,14 @@ mybatis-plus:
     # 全局配置
   global-config:
     db-config:
+      field-strategy: ignored
       logic-delete-field: isDeleted  # 全局逻辑删除字段
       logic-delete-value: 1  # 逻辑已删除值
       logic-not-delete-value: 0  # 逻辑未删除值
+  logging:
+    level:
+      com.lisi.fitness.fitness_platform2.mapper: DEBUG
+      com.lisi.fitness.fitness_platform2.service: DEBUG
 
 # 服务器配置（可选）
 server:

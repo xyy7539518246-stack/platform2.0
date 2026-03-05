@@ -7,13 +7,17 @@ import com.lisi.fitness.fitness_platform2.constant.enums.StatusEnum;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.mapper.UserMapper;
 import com.lisi.fitness.fitness_platform2.service.UserService;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 /**
  * 用户服务实现类
  */
+@Slf4j
 @Service
 public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements UserService {
 
@@ -124,8 +128,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
         if (user.getStatus() != StatusEnum.NORMAL) {
             throw new IllegalArgumentException("账号状态异常，无法登录");
         }
+        // 生成新的 JWT 密钥（使之前的所有 token 失效）
+        String newJwtSecret = UUID.randomUUID().toString().replace("-", "");
+        user.setJwtSecret(newJwtSecret);
         user.setLoginTime(LocalDateTime.now());
         updateById(user);
+
+        log.info("用户 {} 登录，已更新 JWT 密钥：{}", usernameOrPhone, newJwtSecret.substring(0, Math.min(8, newJwtSecret.length())));
 
         return user;
     }
@@ -154,6 +163,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
      * @param user 用户信息
      * @return 是否更新成功
      */
+// ... existing code ...
     @Override
     public boolean updateUserInfo(Long userId, UserPO user) {
         if (userId == null) {
@@ -164,6 +174,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
         if (existingUser == null) {
             throw new IllegalArgumentException("用户不存在");
         }
+
+        log.info("=== 开始更新用户信息 ===");
+        log.info("userId: {}", userId);
+        log.info("传入的 fitnessGoal: '{}'", user.getFitnessGoal());
+        log.info("数据库中当前的 fitnessGoal: '{}'", existingUser.getFitnessGoal());
+        log.info("传入的 age: {}", user.getAge());
+        log.info("传入的 gender: {}", user.getGender());
+        log.info("传入的 phone: {}", user.getPhone());
 
         if (user.getPhone() != null) {
             UserPO phoneUser = baseMapper.findByPhone(user.getPhone());
@@ -179,17 +197,43 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
             }
         }
 
-        existingUser.setAge(user.getAge());
-        existingUser.setBirthday(user.getBirthday());
-        existingUser.setGender(user.getGender());
-        existingUser.setPhone(user.getPhone());
-        existingUser.setHeight(user.getHeight());
-        existingUser.setWeight(user.getWeight());
-        existingUser.setFitness_goal(user.getFitness_goal());
-        existingUser.setGrade(user.getGrade());
-        existingUser.setEmail(user.getEmail());
+        String fitnessGoalValue = user.getFitnessGoal() != null ? user.getFitnessGoal() : existingUser.getFitnessGoal();
+        log.info("最终要更新的 fitness_goal 值：'{}'", fitnessGoalValue);
 
-        return updateById(existingUser);
+        UpdateWrapper<UserPO> updateWrapper = new UpdateWrapper<>();
+        updateWrapper.eq("user_id", userId);
+
+        updateWrapper.set("age", user.getAge() != null ? user.getAge() : existingUser.getAge());
+        updateWrapper.set("birthday", user.getBirthday() != null ? user.getBirthday() : existingUser.getBirthday());
+        updateWrapper.set("gender", user.getGender() != null ? user.getGender() : existingUser.getGender());
+        updateWrapper.set("phone", user.getPhone() != null ? user.getPhone() : existingUser.getPhone());
+        updateWrapper.set("height", user.getHeight() != null ? user.getHeight() : existingUser.getHeight());
+        updateWrapper.set("weight", user.getWeight() != null ? user.getWeight() : existingUser.getWeight());
+        updateWrapper.set("fitness_goal", fitnessGoalValue);
+        updateWrapper.set("grade", user.getGrade() != null ? user.getGrade() : existingUser.getGrade());
+        updateWrapper.set("email", user.getEmail() != null ? user.getEmail() : existingUser.getEmail());
+
+        log.info("生成的更新条件：userId = {}", userId);
+        log.info("生成的更新字段：age={}, birthday={}, gender={}, phone={}, height={}, weight={}, fitness_goal={}, grade={}, email={}",
+                user.getAge() != null ? user.getAge() : existingUser.getAge(),
+                user.getBirthday() != null ? user.getBirthday() : existingUser.getBirthday(),
+                user.getGender() != null ? user.getGender() : existingUser.getGender(),
+                user.getPhone() != null ? user.getPhone() : existingUser.getPhone(),
+                user.getHeight() != null ? user.getHeight() : existingUser.getHeight(),
+                user.getWeight() != null ? user.getWeight() : existingUser.getWeight(),
+                fitnessGoalValue,
+                user.getGrade() != null ? user.getGrade() : existingUser.getGrade(),
+                user.getEmail() != null ? user.getEmail() : existingUser.getEmail()
+        );
+
+        int rows = baseMapper.update(null, updateWrapper);
+        log.info("更新 SQL 执行结果：影响行数 = {}", rows);
+
+        UserPO updatedUser = getById(userId);
+        log.info("更新后数据库中的 fitnessGoal: '{}'", updatedUser.getFitnessGoal());
+
+        return rows > 0;
     }
+// ... existing code ...
 
 }

@@ -60,9 +60,14 @@ public class UserController {
             log.error("password 为空或只有空格");
         }
         UserPO user = userService.login(request.getUsername(), request.getPassword());
+        // 重新从数据库获取用户信息，确保 jwtSecret 是最新的
+        UserPO freshUser = userService.getUserById(user.getUserId());
+        log.info("=== 创建 Token ===");
+        log.info("用户 {} 的 jwtSecret: {}", freshUser.getUsername(),
+                freshUser.getJwtSecret() != null ? freshUser.getJwtSecret().substring(0, Math.min(8, freshUser.getJwtSecret().length())) : "null");
 
-        String token = jwtUtil.createToken(user.getUsername());
-        Date expirationDate = jwtUtil.getExpirationDateFromToken(token);
+        String token = jwtUtil.createToken(user.getUsername(), user.getJwtSecret());
+        Date expirationDate = jwtUtil.getExpirationDateFromToken(token, user.getJwtSecret());
         LocalDateTime expirationTime = LocalDateTime.ofInstant(
                 expirationDate.toInstant(),
                 java.time.ZoneId.systemDefault()
@@ -80,7 +85,7 @@ public class UserController {
                 .age(user.getAge())
                 .height(user.getHeight())
                 .weight(user.getWeight())
-                .fitnessGoal(user.getFitness_goal())
+                .fitnessGoal(user.getFitnessGoal())
                 .token(token)
                 .tokenType("Bearer")
                 .expirationTime(expirationTime)
@@ -133,7 +138,7 @@ public class UserController {
                 .age(user.getAge())
                 .height(user.getHeight())
                 .weight(user.getWeight())
-                .fitnessGoal(user.getFitness_goal())
+                .fitnessGoal(user.getFitnessGoal())
                 .build();
 
         return Result.success(response);
