@@ -1,0 +1,16 @@
+package com.lisi.fitness.fitness_platform2.service;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
+
+/**
+ * 用户服务接口
+ */
+
+public interface UserService extends IService<UserPO> {
+    boolean register(UserPO userPO);
+    UserPO findByUsername(String username);
+    UserPO findByPhone(String phone);
+    UserPO findByEmail(String email);
+    UserPO login(String usernameOrPhone, String password);
+}

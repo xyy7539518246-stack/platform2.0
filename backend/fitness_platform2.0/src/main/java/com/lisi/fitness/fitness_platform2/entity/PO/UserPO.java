@@ -1,4 +1,9 @@
 package com.lisi.fitness.fitness_platform2.entity.PO;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
+import com.lisi.fitness.fitness_platform2.handler.CommonEnumTypeHandler;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
@@ -6,7 +11,6 @@ import lombok.Builder;
 import org.apache.ibatis.type.Alias;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.lisi.fitness.fitness_platform2.constant.enums.RoleEnum;
-import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.GenderEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.StatusEnum;
 
@@ -32,6 +36,7 @@ public class UserPO implements Serializable {
     /**
      * 用户 ID（主键）
      */
+    @TableId(type = IdType.AUTO)
     private Long userId;
 
     /**
@@ -57,18 +62,21 @@ public class UserPO implements Serializable {
     /**
      * 性别（男/女/未知）
      */
+    @TableField(typeHandler = CommonEnumTypeHandler.class)
     @NotNull(message = "性别不能为空")
     private GenderEnum gender;
 
     /**
      * 角色（user/admin）
      */
+    @TableField(typeHandler = CommonEnumTypeHandler.class)
     @Builder.Default
-    private RoleEnum role=RoleEnum.USER;
+    private  RoleEnum role = RoleEnum.USER;
 
     /**
      * 健身等级（BEGINNER/INTERMEDIATE/ADVANCED/EXPERT）
      */
+    @TableField(typeHandler = CommonEnumTypeHandler.class)
     private GradeEnum grade;
 
     /**
@@ -98,8 +106,25 @@ public class UserPO implements Serializable {
     /**
      * 健身目标
      */
-    private String fitnessgoal;
+    @Builder.Default
+    private String fitness_goal="";
+    /**
+     * 盐值（暂时不用）
+     */
+    @TableField(exist = false)
+    private String salt;
 
+    /**
+     * JWT 密钥（暂时不用）
+     */
+    @TableField(exist = false)
+    private String jwtSecret;
+
+    /**
+     * Token 过期时间（暂时不用）
+     */
+    @TableField(exist = false)
+    private Long tokenExpireTime;
     /**
      * 注册时间
      */
@@ -113,6 +138,7 @@ public class UserPO implements Serializable {
     /**
      * 账号状态（NORMAL/LOCKED/DISABLED）
      */
+    @TableField(typeHandler = CommonEnumTypeHandler.class)
     private StatusEnum status;
 
     /**
