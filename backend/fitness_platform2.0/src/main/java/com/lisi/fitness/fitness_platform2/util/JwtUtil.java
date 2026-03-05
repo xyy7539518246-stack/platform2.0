@@ -180,24 +180,22 @@ public class JwtUtil {
         return jwtProperties.getValidityInMilliseconds();
     }
     /**
-     * 从令牌中获取用户名（不验证签名，仅用于获取用户名）
+     * 从令牌中获取用户名（仅解析 payload，不进行签名验证）
+     * 注意：此方法仅用于获取用户名以查询数据库，真正的安全验证由 validateToken 完成
      * @param token JWT 令牌
      * @return 用户名
      */
     public String getUsernameFromTokenWithoutValidation(String token) {
         try {
-            // 手动解析 JWT 的 payload 部分（不验证签名）
             String[] parts = token.split("\\.");
             if (parts.length != 3) {
                 throw new JwtException("Invalid JWT format: " + token);
             }
 
-            // 解码 payload 部分（JWT 使用 Base64Url 编码）
             String payload = parts[1];
             byte[] decoded = java.util.Base64.getUrlDecoder().decode(payload);
             String json = new String(decoded, java.nio.charset.StandardCharsets.UTF_8);
 
-            // 简单解析 JSON 获取 subject (用户名)
             com.fasterxml.jackson.databind.JsonNode node =
                     new com.fasterxml.jackson.databind.ObjectMapper().readTree(json);
             String username = node.get("sub").asText();

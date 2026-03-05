@@ -36,9 +36,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter{
 
         // 从请求头中获取 Authorization 字段
         String authHeader = request.getHeader("Authorization");
+        log.info("Authorization Header: {}", authHeader != null ? "存在" : "null");
 
         // 如果请求头为空或不以"Bearer "开头，直接放行
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            log.info("Authorization header 为空或格式不正确，直接放行");
             filterChain.doFilter(request, response);
             return;
         }
@@ -47,27 +49,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter{
         String token = authHeader.substring(7);
         log.info("=== 收到 Token ===");
         log.info("Token 前缀：{}", token.substring(0, Math.min(20, token.length())));
-        // 先用全局密钥验证（这步应该会失败）
-        String username = null;
+
+        // 第一步：从 token 中提取用户名（仅解析 payload，不验证签名）
+        String username;
         try {
-            username = jwtUtil.getUsernameFromToken(token);
-            log.info("从 Token 中提取到用户名：{}", username);
+            username = jwtUtil.getUsernameFromTokenWithoutValidation(token);
+            log.info("✓ 从 Token 中提取到用户名：{}", username);
         } catch (Exception e) {
-            log.info("使用全局密钥解析失败，尝试不验证签名的方式...");
-            try {
-                username = jwtUtil.getUsernameFromTokenWithoutValidation(token);
-                log.info("不验证签名解析到用户名：{}", username);
-            } catch (Exception e2) {
-                log.error("无法从 Token 中提取用户名：{}", e2.getMessage());
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                response.setContentType("application/json;charset=UTF-8");
-                response.getWriter().write("{\"error\": \"Invalid token format\"}");
-                return;
-            }
+            log.error("✗ 无法从 Token 中提取用户名：{}", e.getMessage());
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"error\": \"Invalid token format\"}");
+            return;
         }
+
+        // 第二步：根据用户名查询用户信息
         UserPO user = userMapper.findByUsername(username);
+        log.info("查询用户 {} 的结果：{}", username, user != null ? "找到" : "未找到");
         if (user == null) {
-            log.error("用户不存在：{}", username);
+            log.error("✗ 用户不存在：{}", username);
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType("application/json;charset=UTF-8");
             response.getWriter().write("{\"error\": \"User not found\"}");
@@ -75,7 +75,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter{
         }
         log.info("用户 {} 的 jwtSecret: {}", username,
                 user.getJwtSecret() != null ? user.getJwtSecret().substring(0, Math.min(8, user.getJwtSecret().length())) : "null");
-        // 使用用户当前的 jwtSecret 验证 token
+
+        // 第三步：使用用户当前的 jwtSecret 验证 token
         boolean userValid = false;
         try {
             userValid = jwtUtil.validateToken(token, user.getJwtSecret());
@@ -83,16 +84,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter{
         } catch (Exception e) {
             log.error("使用用户密钥验证时抛出异常：{}", e.getMessage(), e);
         }
+
         if (userValid) {
-            log.info("Token 验证成功");
+            log.info("✓ Token 验证成功，设置认证属性");
             request.setAttribute("username", username);
             request.setAttribute("userId", user.getUserId());
             request.setAttribute("authenticated", true);
+            log.info("已设置 authenticated=true, userId={}", user.getUserId());
             // 继续执行后续过滤器
             filterChain.doFilter(request, response);
         } else {
             // token 已失效（用户在别处重新登录）
-            log.warn("Token 验证失败：密钥不匹配 - 数据库中的 jwtSecret 与 Token 签名不一致");
+            log.warn("✗ Token 验证失败：密钥不匹配 - 数据库中的 jwtSecret 与 Token 签名不一致");
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType("application/json;charset=UTF-8");
             response.getWriter().write("{\"error\": \"Token has been invalidated by new login\"}");
