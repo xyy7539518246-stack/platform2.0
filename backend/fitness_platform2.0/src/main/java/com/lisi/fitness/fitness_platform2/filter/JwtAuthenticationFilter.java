@@ -1,5 +1,7 @@
 package com.lisi.fitness.fitness_platform2.filter;
 
+import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
+import com.lisi.fitness.fitness_platform2.mapper.UserMapper;
 import com.lisi.fitness.fitness_platform2.util.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -18,6 +20,9 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter{
     @Autowired
     private JwtUtil jwtUtil;
+
+    @Autowired
+    private UserMapper userMapper;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -41,9 +46,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter{
         if (jwtUtil.validateToken(token)) {
             // 令牌有效，设置用户信息到请求上下文
             String username = jwtUtil.getUsernameFromToken(token);
-            request.setAttribute("username", username);
-            request.setAttribute("authenticated", true);
-
+            UserPO user = userMapper.findByUsername(username);
+            if (user != null) {
+                request.setAttribute("username", username);
+                request.setAttribute("userId", user.getUserId());
+                request.setAttribute("authenticated", true);
+            }
             // 继续执行后续过滤器
             filterChain.doFilter(request, response);
         } else {
