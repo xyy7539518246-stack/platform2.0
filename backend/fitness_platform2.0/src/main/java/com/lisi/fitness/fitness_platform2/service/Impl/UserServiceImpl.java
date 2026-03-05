@@ -8,10 +8,7 @@ import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.mapper.UserMapper;
 import com.lisi.fitness.fitness_platform2.service.UserService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import com.lisi.fitness.fitness_platform2.util.JwtUtil;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
 import java.time.LocalDateTime;
 
 /**
@@ -21,7 +18,6 @@ import java.time.LocalDateTime;
 public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements UserService {
 
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-
 //    @Autowired
 //    private JwtUtil jwtUtil;
     /**
@@ -128,7 +124,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
         if (user.getStatus() != StatusEnum.NORMAL) {
             throw new IllegalArgumentException("账号状态异常，无法登录");
         }
-
         user.setLoginTime(LocalDateTime.now());
         updateById(user);
 
