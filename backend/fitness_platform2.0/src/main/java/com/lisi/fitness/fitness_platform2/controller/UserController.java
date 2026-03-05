@@ -98,4 +98,43 @@ public class UserController {
         }
         return Result.success(null);
     }
+
+    @GetMapping("/info/{userId}")
+    public Result<UserLoginResponse> getUserInfo(@PathVariable Long userId, HttpServletRequest request) {
+        log.info("=== 收到查询用户信息请求 ===");
+
+        Boolean authenticated = (Boolean) request.getAttribute("authenticated");
+        if (authenticated == null || !authenticated) {
+            return Result.fail("未认证，请先登录");
+        }
+
+        Long currentUserId = (Long) request.getAttribute("userId");
+        if (currentUserId == null) {
+            return Result.fail("无法获取当前用户 ID");
+        }
+
+        if (!currentUserId.equals(userId)) {
+            log.warn("用户 {} 尝试访问其他用户 {} 的信息", currentUserId, userId);
+            return Result.fail("无权访问其他用户的信息");
+        }
+
+        UserPO user = userService.getUserById(userId);
+
+        UserLoginResponse response = UserLoginResponse.builder()
+                .userId(user.getUserId())
+                .username(user.getUsername())
+                .phone(UserLoginResponse.maskPhone(user.getPhone()))
+                .email(UserLoginResponse.maskEmail(user.getEmail()))
+                .gender(user.getGender())
+                .role(user.getRole())
+                .grade(user.getGrade())
+                .status(user.getStatus())
+                .age(user.getAge())
+                .height(user.getHeight())
+                .weight(user.getWeight())
+                .fitnessGoal(user.getFitness_goal())
+                .build();
+
+        return Result.success(response);
+    }
 }

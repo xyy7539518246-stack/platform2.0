@@ -13,4 +13,5 @@ public interface UserService extends IService<UserPO> {
     UserPO findByPhone(String phone);
     UserPO findByEmail(String email);
     UserPO login(String usernameOrPhone, String password);
+    UserPO getUserById(Long userId);
 }

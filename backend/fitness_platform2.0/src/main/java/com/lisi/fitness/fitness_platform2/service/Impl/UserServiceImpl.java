@@ -130,5 +130,21 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
         return user;
     }
 
-
+    /**
+     * 根据用户 ID 获取用户信息
+     *
+     * @param userId 用户 ID
+     * @return 用户信息
+     */
+    @Override
+    public UserPO getUserById(Long userId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("用户 ID 不能为空");
+        }
+        UserPO user = getById(userId);
+        if (user == null) {
+            throw new IllegalArgumentException("用户不存在");
+        }
+        return user;
+    }
 }
