@@ -40,3 +40,7 @@ server:
   port: 8080  # 项目启动端口
   servlet:
     context-path: /  # 项目访问根路径
+# JWT 配置
+jwt:
+  secret-key: ${JWT_SECRET_KEY:fitness-platform-secret-key-for-jwt-token-generation-and-validation}
+  validity-in-milliseconds: 86400000  # 24 小时
