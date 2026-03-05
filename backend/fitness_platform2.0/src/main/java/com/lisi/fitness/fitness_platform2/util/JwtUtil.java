@@ -2,8 +2,9 @@ package com.lisi.fitness.fitness_platform2.util;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-
+import com.lisi.fitness.fitness_platform2.config.JwtProperties;
 import javax.annotation.PostConstruct;
 import java.security.Key;
 import java.util.Date;
@@ -15,18 +16,16 @@ import java.util.Date;
 @Component
 public class JwtUtil {
 
-    // JWT 密钥（实际项目中应该从配置文件读取）
-    private String secretKey = "fitness-platform-secret-key-for-jwt-token-generation-and-validation";
-
-    // 令牌有效期（24 小时）
-    private long validityInMilliseconds = 24 * 60 * 60 * 1000;
+    @Autowired
+    private JwtProperties jwtProperties;
 
     private Key key;
 
     @PostConstruct
     protected void init() {
-        this.key = Keys.hmacShaKeyFor(secretKey.getBytes());
+        this.key = Keys.hmacShaKeyFor(jwtProperties.getSecretKey().getBytes());
     }
+
 
     /**
      * 创建 JWT 令牌
@@ -35,7 +34,7 @@ public class JwtUtil {
      */
     public String createToken(String username) {
         Date now = new Date();
-        Date validity = new Date(now.getTime() + validityInMilliseconds);
+        Date validity = new Date(now.getTime() + getValidityInMilliseconds());
 
         return Jwts.builder()
                 .setSubject(username)
@@ -72,5 +71,26 @@ public class JwtUtil {
                 .getBody();
 
         return claims.getSubject();
+    }
+    /**
+     * 获取令牌过期时间
+     * @param token JWT 令牌
+     * @return 过期时间
+     */
+    public Date getExpirationDateFromToken(String token) {
+        Claims claims = Jwts.parserBuilder()
+                .setSigningKey(key)
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
+
+        return claims.getExpiration();
+    }
+    /**
+     * 获取令牌有效期（毫秒）
+     * @return 有效期毫秒数
+     */
+    public long getValidityInMilliseconds() {
+        return jwtProperties.getValidityInMilliseconds();
     }
 }
