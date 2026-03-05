@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
  * 实现 Serializable 接口以支持序列化传输
  */
 @Data
-@TableName("t_exercise_action")
+@TableName("exercise_action")
 public class ExerciseActionPO implements Serializable {
 
     /**
