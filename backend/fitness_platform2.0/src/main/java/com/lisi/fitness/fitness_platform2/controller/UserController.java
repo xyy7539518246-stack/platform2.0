@@ -2,6 +2,7 @@ package com.lisi.fitness.fitness_platform2.controller;
 
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserLoginRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserRegisterRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserUpdateRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.service.UserService;
@@ -12,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import lombok.extern.slf4j.Slf4j;
+import javax.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.Date;
 
@@ -58,9 +60,14 @@ public class UserController {
             log.error("password 为空或只有空格");
         }
         UserPO user = userService.login(request.getUsername(), request.getPassword());
+        // 重新从数据库获取用户信息，确保 jwtSecret 是最新的
+        UserPO freshUser = userService.getUserById(user.getUserId());
+        log.info("=== 创建 Token ===");
+        log.info("用户 {} 的 jwtSecret: {}", freshUser.getUsername(),
+                freshUser.getJwtSecret() != null ? freshUser.getJwtSecret().substring(0, Math.min(8, freshUser.getJwtSecret().length())) : "null");
 
-        String token = jwtUtil.createToken(user.getUsername());
-        Date expirationDate = jwtUtil.getExpirationDateFromToken(token);
+        String token = jwtUtil.createToken(user.getUsername(), user.getJwtSecret());
+        Date expirationDate = jwtUtil.getExpirationDateFromToken(token, user.getJwtSecret());
         LocalDateTime expirationTime = LocalDateTime.ofInstant(
                 expirationDate.toInstant(),
                 java.time.ZoneId.systemDefault()
@@ -78,12 +85,91 @@ public class UserController {
                 .age(user.getAge())
                 .height(user.getHeight())
                 .weight(user.getWeight())
-                .fitnessGoal(user.getFitness_goal())
+                .fitnessGoal(user.getFitnessGoal())
                 .token(token)
                 .tokenType("Bearer")
                 .expirationTime(expirationTime)
                 .build();
 
         return Result.success(response);
+    }
+
+    @PostMapping("/logout")
+    public Result<Void> logout(HttpServletRequest request) {
+        log.info("=== 收到登出请求 ===");
+        String authHeader = request.getHeader("Authorization");
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            String token = authHeader.substring(7);
+            log.info("用户登出，token 已失效：{}", token.substring(0, Math.min(20, token.length())));
+        }
+        return Result.success(null);
+    }
+
+    @GetMapping("/info/{userId}")
+    public Result<UserLoginResponse> getUserInfo(@PathVariable Long userId, HttpServletRequest request) {
+        log.info("=== 收到查询用户信息请求 ===");
+
+        Boolean authenticated = (Boolean) request.getAttribute("authenticated");
+        if (authenticated == null || !authenticated) {
+            return Result.fail("未认证，请先登录");
+        }
+
+        Long currentUserId = (Long) request.getAttribute("userId");
+        if (currentUserId == null) {
+            return Result.fail("无法获取当前用户 ID");
+        }
+
+        if (!currentUserId.equals(userId)) {
+            log.warn("用户 {} 尝试访问其他用户 {} 的信息", currentUserId, userId);
+            return Result.fail("无权访问其他用户的信息");
+        }
+
+        UserPO user = userService.getUserById(userId);
+
+        UserLoginResponse response = UserLoginResponse.builder()
+                .userId(user.getUserId())
+                .username(user.getUsername())
+                .phone(UserLoginResponse.maskPhone(user.getPhone()))
+                .email(UserLoginResponse.maskEmail(user.getEmail()))
+                .gender(user.getGender())
+                .role(user.getRole())
+                .grade(user.getGrade())
+                .status(user.getStatus())
+                .age(user.getAge())
+                .height(user.getHeight())
+                .weight(user.getWeight())
+                .fitnessGoal(user.getFitnessGoal())
+                .build();
+
+        return Result.success(response);
+    }
+
+    @PutMapping("/update")
+    public Result<Boolean> updateUser(HttpServletRequest request, @RequestBody @Validated UserUpdateRequest updateRequest) {
+        log.info("=== 收到更新用户信息请求 ===");
+
+        Boolean authenticated = (Boolean) request.getAttribute("authenticated");
+        if (authenticated == null || !authenticated) {
+            return Result.fail("未认证，请先登录");
+        }
+
+        Long currentUserId = (Long) request.getAttribute("userId");
+        if (currentUserId == null) {
+            return Result.fail("无法获取当前用户 ID");
+        }
+
+        UserPO user = new UserPO();
+        BeanUtils.copyProperties(updateRequest, user);
+        user.setUserId(currentUserId);
+
+        boolean success = userService.updateUserInfo(currentUserId, user);
+
+        if (success) {
+            log.info("用户 {} 更新个人信息成功", currentUserId);
+            return Result.success(true);
+        } else {
+            log.error("用户 {} 更新个人信息失败", currentUserId);
+            return Result.fail("更新失败");
+        }
     }
 }

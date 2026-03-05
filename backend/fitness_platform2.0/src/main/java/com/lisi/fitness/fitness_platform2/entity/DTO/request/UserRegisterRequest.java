@@ -51,7 +51,7 @@ public class UserRegisterRequest {
     @Digits(integer = 3, fraction = 1, message = "体重格式不正确")
     private Double weight;
 
-    private String fitnessgoal;
+    private String fitness_goal;
 
     private GradeEnum grade;
 
