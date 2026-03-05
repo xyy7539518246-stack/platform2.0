@@ -1,17 +1,24 @@
 package com.lisi.fitness.fitness_platform2.controller;
 
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserLoginRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserRegisterRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.service.UserService;
+import com.lisi.fitness.fitness_platform2.util.JwtUtil;
 import com.lisi.fitness.fitness_platform2.util.Result;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import lombok.extern.slf4j.Slf4j;
+import java.time.LocalDateTime;
+import java.util.Date;
 
 /**
  * 用户控制器
  */
+@Slf4j
 @RestController
 @RequestMapping("/user")
 public class UserController {
@@ -19,8 +26,15 @@ public class UserController {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private JwtUtil jwtUtil;
+
     @PostMapping("/register")
     public Result<Boolean> register(@RequestBody @Validated UserRegisterRequest request) {
+        log.info("=== 收到注册请求 ===");
+        log.info("username: {}", request.getUsername());
+        log.info("phone: {}", request.getPhone());
+
         if (!request.getPassword().equals(request.getConfirmPassword())) {
             return Result.fail("两次输入的密码不一致");
         }
@@ -30,5 +44,46 @@ public class UserController {
 
         userService.register(user);
         return Result.success(null);
+    }
+    @PostMapping("/login")
+    public Result<UserLoginResponse> login(@RequestBody @Validated UserLoginRequest request) {
+        log.info("=== 收到登录请求 ===");
+        log.info("usernameOrPhone: {}", request.getUsername());
+        log.info("password: {}", request.getPassword());
+
+        if (request.getUsername() == null || request.getUsername().trim().isEmpty()) {
+            log.error("usernameOrPhone 为空或只有空格");
+        }
+        if (request.getPassword() == null || request.getPassword().trim().isEmpty()) {
+            log.error("password 为空或只有空格");
+        }
+        UserPO user = userService.login(request.getUsername(), request.getPassword());
+
+        String token = jwtUtil.createToken(user.getUsername());
+        Date expirationDate = jwtUtil.getExpirationDateFromToken(token);
+        LocalDateTime expirationTime = LocalDateTime.ofInstant(
+                expirationDate.toInstant(),
+                java.time.ZoneId.systemDefault()
+        );
+
+        UserLoginResponse response = UserLoginResponse.builder()
+                .userId(user.getUserId())
+                .username(user.getUsername())
+                .phone(UserLoginResponse.maskPhone(user.getPhone()))
+                .email(UserLoginResponse.maskEmail(user.getEmail()))
+                .gender(user.getGender())
+                .role(user.getRole())
+                .grade(user.getGrade())
+                .status(user.getStatus())
+                .age(user.getAge())
+                .height(user.getHeight())
+                .weight(user.getWeight())
+                .fitnessGoal(user.getFitness_goal())
+                .token(token)
+                .tokenType("Bearer")
+                .expirationTime(expirationTime)
+                .build();
+
+        return Result.success(response);
     }
 }

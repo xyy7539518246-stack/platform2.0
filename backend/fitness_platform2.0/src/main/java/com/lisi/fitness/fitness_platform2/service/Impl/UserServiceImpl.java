@@ -9,7 +9,6 @@ import com.lisi.fitness.fitness_platform2.mapper.UserMapper;
 import com.lisi.fitness.fitness_platform2.service.UserService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-
 import java.time.LocalDateTime;
 
 /**
@@ -19,7 +18,8 @@ import java.time.LocalDateTime;
 public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements UserService {
 
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-
+//    @Autowired
+//    private JwtUtil jwtUtil;
     /**
      * 用户注册
      *
@@ -93,4 +93,42 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
         boolean hasDigit = password.matches(".*\\d.*");
         return hasLetter && hasDigit;
     }
+    /**
+     * 用户登录
+     *
+     * @param usernameOrPhone 用户名或手机号
+     * @param password 密码
+     * @return 登录成功的用户信息（包含 token）
+     */
+    @Override
+    public UserPO login(String usernameOrPhone, String password) {
+        if (usernameOrPhone == null || usernameOrPhone.trim().isEmpty()) {
+            throw new IllegalArgumentException("用户名或手机号不能为空");
+        }
+
+        if (password == null || password.trim().isEmpty()) {
+            throw new IllegalArgumentException("密码不能为空");
+        }
+
+        UserPO user;
+        if (usernameOrPhone.matches("^1[3-9]\\d{9}$")) {
+            user = baseMapper.findByPhone(usernameOrPhone);
+        } else {
+            user = baseMapper.findByUsername(usernameOrPhone);
+        }
+
+        if (user == null || !passwordEncoder.matches(password, user.getPassword())) {
+            throw new IllegalArgumentException("用户名或密码错误");
+        }
+
+        if (user.getStatus() != StatusEnum.NORMAL) {
+            throw new IllegalArgumentException("账号状态异常，无法登录");
+        }
+        user.setLoginTime(LocalDateTime.now());
+        updateById(user);
+
+        return user;
+    }
+
+
 }
