@@ -147,4 +147,49 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
         }
         return user;
     }
+    /**
+     * 更新用户信息
+     *
+     * @param userId 用户 ID
+     * @param user 用户信息
+     * @return 是否更新成功
+     */
+    @Override
+    public boolean updateUserInfo(Long userId, UserPO user) {
+        if (userId == null) {
+            throw new IllegalArgumentException("用户 ID 不能为空");
+        }
+
+        UserPO existingUser = getById(userId);
+        if (existingUser == null) {
+            throw new IllegalArgumentException("用户不存在");
+        }
+
+        if (user.getPhone() != null) {
+            UserPO phoneUser = baseMapper.findByPhone(user.getPhone());
+            if (phoneUser != null && !phoneUser.getUserId().equals(userId)) {
+                throw new IllegalArgumentException("手机号已被其他用户注册");
+            }
+        }
+
+        if (user.getEmail() != null && !user.getEmail().trim().isEmpty()) {
+            UserPO emailUser = baseMapper.findByEmail(user.getEmail());
+            if (emailUser != null && !emailUser.getUserId().equals(userId)) {
+                throw new IllegalArgumentException("邮箱已被其他用户注册");
+            }
+        }
+
+        existingUser.setAge(user.getAge());
+        existingUser.setBirthday(user.getBirthday());
+        existingUser.setGender(user.getGender());
+        existingUser.setPhone(user.getPhone());
+        existingUser.setHeight(user.getHeight());
+        existingUser.setWeight(user.getWeight());
+        existingUser.setFitness_goal(user.getFitness_goal());
+        existingUser.setGrade(user.getGrade());
+        existingUser.setEmail(user.getEmail());
+
+        return updateById(existingUser);
+    }
+
 }
