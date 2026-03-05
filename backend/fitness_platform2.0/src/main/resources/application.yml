@@ -1,0 +1,42 @@
+# Spring Boot 核心配置
+spring:
+  # 数据库连接配置
+  datasource:
+    # 连接地址（指向你创建的fitness_platform2数据库）
+    url: jdbc:mysql://localhost:3306/fitness_platform2?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    # 你的MySQL用户名（默认是root）
+    username: root
+    # 你的MySQL密码（本地安装时设置的密码，必填！）
+    password: 1234  # 替换成你自己的MySQL密码
+    # MySQL驱动（8.0+版本用这个，5.x版本用com.mysql.jdbc.Driver）
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 连接池配置（HikariCP，Spring Boot默认，高性能）
+    hikari:
+      minimum-idle: 5        # 最小空闲连接数
+      maximum-pool-size: 20  # 最大连接数
+      connection-timeout: 30000  # 连接超时时间（30秒）
+      idle-timeout: 600000      # 空闲连接超时时间（10分钟）
+      max-lifetime: 1800000     # 连接最大存活时间（30分钟）
+
+# MyBatis 配置
+mybatis-plus:
+  # Mapper XML 文件路径（对应 resources/mapper 目录下的所有 XML）
+  mapper-locations: classpath:mapper/**/*.xml
+  # 实体类别名包（简化 XML 中的类名，无需写全限定名）
+  type-aliases-package: com.lisi.fitness.fitness_platform2.entity.PO
+  # MyBatis 全局配置（可选）
+  configuration:
+    map-underscore-to-camel-case: true  # 开启下划线转驼峰（如user_id → userId）
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 打印SQL日志（开发环境用，生产环境关闭）
+    # 全局配置
+  global-config:
+    db-config:
+      logic-delete-field: isDeleted  # 全局逻辑删除字段
+      logic-delete-value: 1  # 逻辑已删除值
+      logic-not-delete-value: 0  # 逻辑未删除值
+
+# 服务器配置（可选）
+server:
+  port: 8080  # 项目启动端口
+  servlet:
+    context-path: /  # 项目访问根路径

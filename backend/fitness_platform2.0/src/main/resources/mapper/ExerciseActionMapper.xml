@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lisi.fitness.fitness_platform2.mapper.ExerciseActionMapper">
+
+    <!-- 根据目标肌群查询动作 -->
+    <select id="selectByTargetMuscle" resultType="com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO">
+        SELECT * FROM exercise_action
+        WHERE target_muscle = #{targetMuscle}
+          AND is_deleted = 0
+    </select>
+
+    <!-- 多条件组合查询 -->
+    <select id="selectByCondition" resultType="com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO">
+        SELECT * FROM exercise_action
+        <where>
+            <if test="difficulty != null">
+                AND difficulty = #{difficulty}
+            </if>
+            <if test="equipment != null and equipment != ''">
+                AND equipment = #{equipment}
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+            AND is_deleted = 0
+        </where>
+    </select>
+</mapper>
