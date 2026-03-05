@@ -1,7 +1,7 @@
 package com.lisi.fitness.fitness_platform2.entity.DTO.request;
 
 import lombok.Data;
-import org.hibernate.validator.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
 
 /**
@@ -16,7 +16,7 @@ public class DietPlanCreateRequest {
      * 例如："增肌期早餐"、"减脂期晚餐"等
      * 不能为空，必须提供有效的计划名称
      */
-    @NotBlank(message = "饮食计划名称不能为空")
+    @NotNull(message = "饮食计划名称不能为空")
     private String dietName;
 
     /**
