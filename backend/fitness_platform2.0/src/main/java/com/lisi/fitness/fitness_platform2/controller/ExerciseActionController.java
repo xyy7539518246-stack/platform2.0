@@ -22,6 +22,10 @@ import java.util.stream.Collectors;
 /**
  * 健身动作管理控制器
  * 提供健身动作的增删改查功能
+ * 所有接口路径：/exercise-action/*
+ *
+ * @author Fitness Platform Team
+ * @version 1.0
  */
 @RestController
 @RequestMapping("/exercise-action")
@@ -46,7 +50,30 @@ public class ExerciseActionController {
         ExerciseActionPO po = new ExerciseActionPO();
         // 将请求参数复制到实体对象
         BeanUtils.copyProperties(request, po);
-        // 设置默认状态为启用
+
+        // =====================================================================
+        // 【安全性修复】处理可选字段的 null 值，转换为空字符串，避免数据库插入失败
+        // 当数据库字段定义为 NOT NULL 时，这些默认值可以防止 SQL 执行失败
+        // 问题：前端可能不传可选字段，导致 PO 对象中为 null
+        // 解决：统一转换为安全的默认值
+        // =====================================================================
+        if (po.getSecondaryMuscle() == null) {
+            po.setSecondaryMuscle("");  // 辅助肌群：null → ""
+        }
+        if (po.getEquipment() == null) {
+            po.setEquipment("");  // 所需器械：null → ""
+        }
+        if (po.getDescription() == null) {
+            po.setDescription("");  // 动作描述：null → ""
+        }
+        if (po.getImageUrl() == null) {
+            po.setImageUrl("");  // 图片 URL：null → ""
+        }
+        if (po.getCaloriesPerHour() == null) {
+            po.setCaloriesPerHour(0.0);  // 卡路里：null → 0.0
+        }
+
+        // 设置默认状态为启用（1-启用，0-禁用）
         po.setStatus(1);
         // 调用服务层保存
         boolean success = exerciseActionService.save(po);
@@ -66,7 +93,29 @@ public class ExerciseActionController {
         ExerciseActionPO po = new ExerciseActionPO();
         // 将请求参数复制到实体对象
         BeanUtils.copyProperties(request, po);
-        // 调用服务层更新
+
+        // =====================================================================
+        // 【安全性修复】处理可选字段的 null 值，转换为空字符串，避免数据库更新失败
+        // 保持与 create 方法一致的处理逻辑
+        // 注意：update 操作中，如果前端明确传 null，也应该转换为默认值
+        // =====================================================================
+        if (po.getSecondaryMuscle() == null) {
+            po.setSecondaryMuscle("");
+        }
+        if (po.getEquipment() == null) {
+            po.setEquipment("");
+        }
+        if (po.getDescription() == null) {
+            po.setDescription("");
+        }
+        if (po.getImageUrl() == null) {
+            po.setImageUrl("");
+        }
+        if (po.getCaloriesPerHour() == null) {
+            po.setCaloriesPerHour(0.0);
+        }
+
+        // 调用服务层更新（根据 ID）
         boolean success = exerciseActionService.updateById(po);
         return Result.success(success);
     }
@@ -90,23 +139,30 @@ public class ExerciseActionController {
             @RequestParam(required = false) String name,
             @RequestParam(required = false) String targetMuscle) {
 
-        // 1. 构建分页对象
+        // 1. 构建分页对象（MyBatis-Plus 的分页插件会自动在 SQL 后添加 LIMIT 语句）
         Page<ExerciseActionPO> page = new Page<>(pageNum, pageSize);
 
-        // 2. 构建查询条件（保持原有业务逻辑）
+        // 2. 构建动态查询条件
         QueryWrapper<ExerciseActionPO> queryWrapper = new QueryWrapper<>();
         if (StringUtils.hasText(name)) {
+            // 名称模糊查询，例如：name LIKE '%哑铃%'
             queryWrapper.like("name", name);
         }
         if (StringUtils.hasText(targetMuscle)) {
+            // 目标肌群精确查询，例如：target_muscle = '胸大肌'
             queryWrapper.eq("target_muscle", targetMuscle);
         }
+        // 按创建时间倒序排列，最新的动作排在前面
         queryWrapper.orderByDesc("create_time");
 
         // 3. 执行分页查询（替换原有 list() 方法）
+        // MyBatis-Plus 会自动执行两条 SQL：
+        // - SELECT COUNT(*) FROM exercise_action WHERE ... （查询总数）
+        // - SELECT * FROM exercise_action WHERE ... LIMIT 0, 10（查询当前页数据）
         IPage<ExerciseActionPO> poPage = exerciseActionService.page(page, queryWrapper);
 
         // 4. PO 转 DTO（保持原有转换逻辑）
+        // 使用 convert 方法批量将 PO 对象转换为响应 DTO
         IPage<ExerciseActionDetailResponse> responsePage = poPage.convert(po -> {
             ExerciseActionDetailResponse res = new ExerciseActionDetailResponse();
             BeanUtils.copyProperties(po, res);
@@ -124,7 +180,7 @@ public class ExerciseActionController {
      */
     @GetMapping("/by-muscle")
     public Result<List<ExerciseActionDetailResponse>> getByTargetMuscle(@RequestParam String targetMuscle) {
-        // 调用 Mapper 根据目标肌群查询
+        // 调用 Mapper 根据目标肌群查询（自定义 SQL，在 XML 中定义）
         List<ExerciseActionPO> poList = exerciseActionMapper.selectByTargetMuscle(targetMuscle);
         // 将 PO 列表转换为响应 DTO 列表
         List<ExerciseActionDetailResponse> responseList = poList.stream()
@@ -158,19 +214,19 @@ public class ExerciseActionController {
     }
 
     /**
-     * 删除健身动作（POST 方式，兼容不支持 DELETE 方法的客户端）
-     *
-     * @param id 动作 ID
-     * @return 操作结果（true-成功，false-失败）
-     */
-    @PostMapping("/{id:\\d+}")
-    public Result<Boolean> deleteByPost(@PathVariable Long id) {
-        // 调用服务层删除
-        return Result.success(exerciseActionService.removeById(id));
-    }
-
-    /**
      * 删除健身动作
+     * =====================================================================
+     * 【安全性修复】
+     * 已移除 POST 代理删除接口，统一使用 DELETE 方法
+     * 修复原因：
+     * 1. CSRF 攻击风险：攻击者可伪造 POST 请求删除任意数据
+     * 2. 越权操作风险：没有二次确认，误操作风险高
+     * 安全建议：
+     * 1. 前端必须在请求头中携带认证 Token（如 JWT）
+     * 2. 如果启用了 Spring Security，会自动进行 CSRF 防护
+     * 3. 建议在后端添加权限校验（如@PreAuthorize）
+     * 4. 重要操作建议记录审计日志
+     * =====================================================================
      * 注意：使用正则表达式 {id:\\d+} 限制只匹配数字，避免与其他路径冲突
      *
      * @param id 动作 ID（必须为数字）
@@ -178,7 +234,9 @@ public class ExerciseActionController {
      */
     @DeleteMapping("/{id:\\d+}")
     public Result<Boolean> delete(@PathVariable Long id) {
-        // 调用服务层删除
+        // 调用服务层删除（逻辑删除，实际执行 UPDATE 修改 is_deleted 字段）
+        // 物理删除：DELETE FROM exercise_action WHERE action_id = ?
+        // 逻辑删除：UPDATE exercise_action SET is_deleted = 1 WHERE action_id = ?
         return Result.success(exerciseActionService.removeById(id));
     }
 }
