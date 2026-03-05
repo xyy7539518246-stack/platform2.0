@@ -7,7 +7,7 @@ spring:
     # 你的MySQL用户名（默认是root）
     username: root
     # 你的MySQL密码（本地安装时设置的密码，必填！）
-    password: 1234  # 替换成你自己的MySQL密码
+    password: 123456  # 替换成你自己的MySQL密码
     # MySQL驱动（8.0+版本用这个，5.x版本用com.mysql.jdbc.Driver）
     driver-class-name: com.mysql.cj.jdbc.Driver
     # 连接池配置（HikariCP，Spring Boot默认，高性能）
@@ -31,9 +31,14 @@ mybatis-plus:
     # 全局配置
   global-config:
     db-config:
+      field-strategy: ignored
       logic-delete-field: isDeleted  # 全局逻辑删除字段
       logic-delete-value: 1  # 逻辑已删除值
       logic-not-delete-value: 0  # 逻辑未删除值
+  logging:
+    level:
+      com.lisi.fitness.fitness_platform2.mapper: DEBUG
+      com.lisi.fitness.fitness_platform2.service: DEBUG
 
 # 服务器配置（可选）
 server:
