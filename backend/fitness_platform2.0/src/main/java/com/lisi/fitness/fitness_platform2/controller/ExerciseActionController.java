@@ -163,7 +163,7 @@ public class ExerciseActionController {
      * @param id 动作 ID
      * @return 操作结果（true-成功，false-失败）
      */
-    @PostMapping("/delete/{id:\\d+}")
+    @PostMapping("/{id:\\d+}")
     public Result<Boolean> deleteByPost(@PathVariable Long id) {
         // 调用服务层删除
         return Result.success(exerciseActionService.removeById(id));
