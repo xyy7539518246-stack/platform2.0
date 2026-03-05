@@ -2,6 +2,7 @@ package com.lisi.fitness.fitness_platform2.controller;
 
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserLoginRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserRegisterRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserUpdateRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.service.UserService;
@@ -136,5 +137,34 @@ public class UserController {
                 .build();
 
         return Result.success(response);
+    }
+
+    @PutMapping("/update")
+    public Result<Boolean> updateUser(HttpServletRequest request, @RequestBody @Validated UserUpdateRequest updateRequest) {
+        log.info("=== 收到更新用户信息请求 ===");
+
+        Boolean authenticated = (Boolean) request.getAttribute("authenticated");
+        if (authenticated == null || !authenticated) {
+            return Result.fail("未认证，请先登录");
+        }
+
+        Long currentUserId = (Long) request.getAttribute("userId");
+        if (currentUserId == null) {
+            return Result.fail("无法获取当前用户 ID");
+        }
+
+        UserPO user = new UserPO();
+        BeanUtils.copyProperties(updateRequest, user);
+        user.setUserId(currentUserId);
+
+        boolean success = userService.updateUserInfo(currentUserId, user);
+
+        if (success) {
+            log.info("用户 {} 更新个人信息成功", currentUserId);
+            return Result.success(true);
+        } else {
+            log.error("用户 {} 更新个人信息失败", currentUserId);
+            return Result.fail("更新失败");
+        }
     }
 }
