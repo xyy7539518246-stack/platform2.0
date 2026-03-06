@@ -2,6 +2,7 @@ package com.lisi.fitness.fitness_platform2.controller;
 
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserLoginRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserRegisterRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserResetPasswordRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserUpdateRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
@@ -170,6 +171,35 @@ public class UserController {
         } else {
             log.error("用户 {} 更新个人信息失败", currentUserId);
             return Result.fail("更新失败");
+        }
+    }
+
+    @PostMapping("/reset-password")
+    public Result<Boolean> resetPassword(HttpServletRequest request, @RequestBody @Validated UserResetPasswordRequest resetRequest) {
+        log.info("=== 收到重置密码请求 ===");
+
+        Boolean authenticated = (Boolean) request.getAttribute("authenticated");
+        if (authenticated == null || !authenticated) {
+            return Result.fail("未认证，请先登录");
+        }
+
+        Long currentUserId = (Long) request.getAttribute("userId");
+        if (currentUserId == null) {
+            return Result.fail("无法获取当前用户 ID");
+        }
+
+        if (!resetRequest.getNewPassword().equals(resetRequest.getConfirmPassword())) {
+            return Result.fail("两次输入的新密码不一致");
+        }
+
+        boolean success = userService.resetPassword(currentUserId, resetRequest.getOldPassword(), resetRequest.getNewPassword());
+
+        if (success) {
+            log.info("用户 {} 重置密码成功", currentUserId);
+            return Result.success(true);
+        } else {
+            log.error("用户 {} 重置密码失败", currentUserId);
+            return Result.fail("重置失败");
         }
     }
 }

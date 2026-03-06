@@ -234,6 +234,52 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
 
         return rows > 0;
     }
-// ... existing code ...
+    /**
+     * 重置用户密码
+     *
+     * @param userId 用户 ID
+     * @param oldPassword 旧密码
+     * @param newPassword 新密码
+     * @return 是否重置成功
+     */
+    @Override
+    public boolean resetPassword(Long userId, String oldPassword, String newPassword) {
+        if (userId == null) {
+            throw new IllegalArgumentException("用户 ID 不能为空");
+        }
 
+        if (oldPassword == null || oldPassword.trim().isEmpty()) {
+            throw new IllegalArgumentException("旧密码不能为空");
+        }
+
+        if (newPassword == null || newPassword.trim().isEmpty()) {
+            throw new IllegalArgumentException("新密码不能为空");
+        }
+
+        UserPO user = getById(userId);
+        if (user == null) {
+            throw new IllegalArgumentException("用户不存在");
+        }
+
+        if (!isPasswordStrong(newPassword)) {
+            throw new IllegalArgumentException("新密码强度不足，必须包含字母和数字");
+        }
+
+        if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
+            throw new IllegalArgumentException("旧密码错误");
+        }
+
+        String encodedNewPassword = passwordEncoder.encode(newPassword);
+        user.setPassword(encodedNewPassword);
+
+        boolean success = updateById(user);
+
+        if (success) {
+            log.info("用户 {} 成功重置密码", userId);
+        } else {
+            log.error("用户 {} 重置密码失败", userId);
+        }
+
+        return success;
+    }
 }

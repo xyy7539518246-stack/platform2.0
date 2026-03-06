@@ -15,4 +15,6 @@ public interface UserService extends IService<UserPO> {
     UserPO login(String usernameOrPhone, String password);
     UserPO getUserById(Long userId);
     boolean updateUserInfo(Long userId, UserPO userPO);
+    boolean resetPassword(Long userId, String oldPassword, String newPassword);
+
 }
