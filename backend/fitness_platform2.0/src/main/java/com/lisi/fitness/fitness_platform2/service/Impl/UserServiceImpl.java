@@ -157,7 +157,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
      * @return 登录成功的用户信息（包含 token）
      */
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public UserPO login(String usernameOrPhone, String password) {
         if (usernameOrPhone == null || usernameOrPhone.trim().isEmpty()) {
             throw new IllegalArgumentException("用户名或手机号不能为空");

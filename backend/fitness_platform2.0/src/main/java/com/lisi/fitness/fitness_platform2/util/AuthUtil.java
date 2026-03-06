@@ -66,7 +66,7 @@ public class AuthUtil {
         if (user == null) {
             return false;
         }
-        return user.getRole() == RoleEnum.ADMIN;
+        return RoleEnum.ADMIN.equals(user.getRole());
     }
 
     /**
