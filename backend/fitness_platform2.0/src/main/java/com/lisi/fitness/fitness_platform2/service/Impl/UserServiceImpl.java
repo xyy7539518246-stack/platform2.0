@@ -371,7 +371,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
         UserPO updateEntity = new UserPO();
         updateEntity.setUserId(user.getUserId());
         updateEntity.setJwtSecret(newJwtSecret);
-        updateEntity.setVersion(user.getVersion() != null ? user.getVersion() + 1 : 1);
 
         int rows = baseMapper.updateById(updateEntity);
 
@@ -441,15 +440,27 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
         }
 
         if (request.getRole() != null && !request.getRole().trim().isEmpty()) {
-            queryWrapper.eq("role", request.getRole().toLowerCase());
+            String role = request.getRole().toLowerCase();
+            if (!"user".equals(role) && !"admin".equals(role)) {
+                throw new IllegalArgumentException("无效的角色参数，仅允许 user 或 admin");
+            }
+            queryWrapper.eq("role", role);
         }
 
         if (request.getGender() != null && !request.getGender().trim().isEmpty()) {
-            queryWrapper.eq("gender", request.getGender());
+            String gender = request.getGender();
+            if (!"男".equals(gender) && !"女".equals(gender) && !"未知".equals(gender)) {
+                throw new IllegalArgumentException("无效的性别参数，仅允许 男、女 或 未知");
+            }
+            queryWrapper.eq("gender", gender);
         }
 
         if (request.getStatus() != null && !request.getStatus().trim().isEmpty()) {
-            queryWrapper.eq("status", request.getStatus());
+            String status = request.getStatus();
+            if (!"正常".equals(status) && !"锁定".equals(status) && !"禁用".equals(status)) {
+                throw new IllegalArgumentException("无效的状态参数，仅允许 正常、锁定 或 禁用");
+            }
+            queryWrapper.eq("status", status);
         }
 
         queryWrapper.eq("is_deleted", false);
