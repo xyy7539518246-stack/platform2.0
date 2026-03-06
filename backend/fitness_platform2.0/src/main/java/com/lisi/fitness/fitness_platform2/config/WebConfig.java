@@ -29,7 +29,8 @@ public class WebConfig {
                 "/api/*","/user/info/*",
                 "/user/update",
                 "/user/reset-password",
-                "/user/token/refresh"
+                "/user/token/refresh",
+                "/admin/*"
         );
 
         // 设置优先级（数字越小优先级越高）
