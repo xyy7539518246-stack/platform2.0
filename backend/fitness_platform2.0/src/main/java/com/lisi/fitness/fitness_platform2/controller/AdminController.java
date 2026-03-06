@@ -1,7 +1,10 @@
 package com.lisi.fitness.fitness_platform2.controller;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lisi.fitness.fitness_platform2.constant.enums.RoleEnum;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.AdminAddRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserPageRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserPageResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.service.UserService;
 import com.lisi.fitness.fitness_platform2.util.AuthUtil;
@@ -57,6 +60,33 @@ public class AdminController {
         } else {
             log.error("管理员 {} 添加新管理员失败", authUtil.getCurrentUserId(request));
             return Result.fail("添加失败");
+        }
+    }
+
+    /**
+     * 分页查询用户列表
+     */
+    @GetMapping("/user/list")
+    public Result<UserPageResponse> listUsers(HttpServletRequest request, @Validated UserPageRequest pageRequest) {
+        log.info("=== 收到分页查询用户列表请求 ===");
+        log.info("current: {}, pageSize: {}", pageRequest.getCurrent(), pageRequest.getPageSize());
+        log.info("username: {}, phone: {}, role: {}",
+                pageRequest.getUsername(), pageRequest.getPhone(), pageRequest.getRole());
+
+        String errorMessage = authUtil.validateAdminPermission(request);
+        if (errorMessage != null) {
+            return Result.fail(errorMessage);
+        }
+
+        try {
+            Page<UserPO> userPage = userService.pageUsers(pageRequest);
+            UserPageResponse response = UserPageResponse.fromPage(userPage);
+
+            log.info("分页查询成功，总记录数：{}, 总页数：{}", response.getTotal(), response.getPages());
+            return Result.success(response);
+        } catch (Exception e) {
+            log.error("分页查询用户列表失败", e);
+            return Result.fail("查询失败：" + e.getMessage());
         }
     }
 }

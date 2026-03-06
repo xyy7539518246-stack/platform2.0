@@ -1,9 +1,12 @@
 package com.lisi.fitness.fitness_platform2.service.Impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.RoleEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.StatusEnum;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserPageRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.mapper.UserMapper;
@@ -387,5 +390,56 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
                 .tokenType("Bearer")
                 .expirationTime(expirationTime)
                 .build();
+    }
+
+    /**
+     * 分页查询用户列表
+     *
+     * @param request 分页查询参数
+     * @return 分页结果
+     */
+    @Override
+    public Page<UserPO> pageUsers(UserPageRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("请求参数不能为空");
+        }
+        Integer current = request.getCurrent();
+        if (current == null) {
+            current = 1;
+        }
+
+        Integer pageSize = request.getPageSize();
+        if (pageSize == null) {
+            pageSize = 10;
+        }
+
+        Page<UserPO> page = new Page<>(current, pageSize);
+        QueryWrapper<UserPO> queryWrapper = new QueryWrapper<>();
+
+        if (request.getUsername() != null && !request.getUsername().trim().isEmpty()) {
+            queryWrapper.like("username", request.getUsername());
+        }
+
+        if (request.getPhone() != null && !request.getPhone().trim().isEmpty()) {
+            queryWrapper.like("phone", request.getPhone());
+        }
+
+        if (request.getRole() != null && !request.getRole().trim().isEmpty()) {
+            queryWrapper.eq("role", request.getRole().toLowerCase());
+        }
+
+        if (request.getGender() != null && !request.getGender().trim().isEmpty()) {
+            queryWrapper.eq("gender", request.getGender());
+        }
+
+        if (request.getStatus() != null && !request.getStatus().trim().isEmpty()) {
+            queryWrapper.eq("status", request.getStatus());
+        }
+
+        queryWrapper.eq("is_deleted", false);
+
+        queryWrapper.orderByDesc("register_time");
+
+        return baseMapper.selectPage(page, queryWrapper);
     }
 }
