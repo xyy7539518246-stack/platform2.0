@@ -182,7 +182,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
         user.setLoginTime(LocalDateTime.now());
         updateById(user);
 
-        log.info("用户 {} 登录，已更新 JWT 密钥：{}", usernameOrPhone, newJwtSecret.substring(0, Math.min(8, newJwtSecret.length())));
+        log.info("用户 {} 登录，JWT 密钥已更新", usernameOrPhone);
 
         return user;
     }
@@ -370,8 +370,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
                 java.time.ZoneId.systemDefault()
         );
 
-        log.info("用户 {} 刷新 Token，已更新 JWT 密钥：{}", username,
-                newJwtSecret.substring(0, Math.min(8, newJwtSecret.length())));
+        log.info("用户 {} 刷新 Token，JWT 密钥已更新", username);
 
         return UserLoginResponse.builder()
                 .userId(user.getUserId())

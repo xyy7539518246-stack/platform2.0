@@ -60,9 +60,7 @@ public class UserController {
         UserPO user = userService.login(request.getUsername(), request.getPassword());
         // 重新从数据库获取用户信息，确保 jwtSecret 是最新的
         UserPO freshUser = userService.getUserById(user.getUserId());
-        log.info("=== 创建 Token ===");
-        log.info("用户 {} 的 jwtSecret: {}", freshUser.getUsername(),
-                freshUser.getJwtSecret() != null ? freshUser.getJwtSecret().substring(0, Math.min(8, freshUser.getJwtSecret().length())) : "null");
+        log.info("用户 {} 登录成功，将生成 Token", freshUser.getUsername());
 
         String token = jwtUtil.createToken(user.getUsername(), user.getJwtSecret());
         Date expirationDate = jwtUtil.getExpirationDateFromToken(token, user.getJwtSecret());
