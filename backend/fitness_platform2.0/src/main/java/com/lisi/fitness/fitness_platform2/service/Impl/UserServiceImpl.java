@@ -17,6 +17,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.UUID;
@@ -38,6 +40,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
      * @return 是否注册成功
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean register(UserPO user) {
         if (user.getUsername() == null || user.getPhone() == null) {
             throw new IllegalArgumentException("用户名和手机号不能为空");
@@ -79,6 +82,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean addAdmin(UserPO user) {
         if (user.getUsername() == null || user.getPhone() == null) {
             throw new IllegalArgumentException("用户名和手机号不能为空");
@@ -153,6 +157,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
      * @return 登录成功的用户信息（包含 token）
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public UserPO login(String usernameOrPhone, String password) {
         if (usernameOrPhone == null || usernameOrPhone.trim().isEmpty()) {
             throw new IllegalArgumentException("用户名或手机号不能为空");
@@ -213,6 +218,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
      */
 // ... existing code ...
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean updateUserInfo(Long userId, UserPO user) {
         if (userId == null) {
             throw new IllegalArgumentException("用户 ID 不能为空");
@@ -291,6 +297,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
      * @return 是否重置成功
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean resetPassword(Long userId, String oldPassword, String newPassword) {
         if (userId == null) {
             throw new IllegalArgumentException("用户 ID 不能为空");
@@ -337,6 +344,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
      * @return 新的登录响应（包含新 token）
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public UserLoginResponse refreshToken(String token) {
         if (token == null || token.trim().isEmpty()) {
             throw new IllegalArgumentException("Token 不能为空");
