@@ -10,6 +10,7 @@ import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 
 public interface UserService extends IService<UserPO> {
     boolean register(UserPO userPO);
+    boolean addAdmin(UserPO userPO);
     UserPO findByUsername(String username);
     UserPO findByPhone(String phone);
     UserPO findByEmail(String email);

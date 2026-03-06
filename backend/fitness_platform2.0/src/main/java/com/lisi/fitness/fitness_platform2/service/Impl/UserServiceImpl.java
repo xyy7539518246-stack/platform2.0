@@ -74,6 +74,47 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
 
         return save(user);
     }
+
+    @Override
+    public boolean addAdmin(UserPO user) {
+        if (user.getUsername() == null || user.getPhone() == null) {
+            throw new IllegalArgumentException("用户名和手机号不能为空");
+        }
+
+        if (user.getPassword() == null || user.getPassword().trim().isEmpty()) {
+            throw new IllegalArgumentException("密码不能为空");
+        }
+
+        if (!isPasswordStrong(user.getPassword())) {
+            throw new IllegalArgumentException("密码强度不足，必须包含字母和数字");
+        }
+
+        UserPO existingUser = baseMapper.findByUsername(user.getUsername());
+        if (existingUser != null) {
+            throw new IllegalArgumentException("用户名已存在");
+        }
+
+        existingUser = baseMapper.findByPhone(user.getPhone());
+        if (existingUser != null) {
+            throw new IllegalArgumentException("手机号已被注册");
+        }
+
+        if (user.getEmail() != null && !user.getEmail().trim().isEmpty()) {
+            existingUser = baseMapper.findByEmail(user.getEmail());
+            if (existingUser != null) {
+                throw new IllegalArgumentException("邮箱已被注册");
+            }
+        }
+
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        user.setRole(RoleEnum.ADMIN);
+        user.setStatus(StatusEnum.NORMAL);
+        user.setGrade(GradeEnum.BEGINNER);
+        user.setRegisterTime(LocalDateTime.now());
+        user.setIsDeleted(false);
+
+        return save(user);
+    }
     /**
      * 验证密码强度（必须包含字母和数字）
      */
