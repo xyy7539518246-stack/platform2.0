@@ -113,7 +113,7 @@ public class UserPO implements Serializable {
     /**
      * 盐值（暂时不用）
      */
-    @TableField("salt")
+    @TableField("version")
     private Integer version;
 
     /**
