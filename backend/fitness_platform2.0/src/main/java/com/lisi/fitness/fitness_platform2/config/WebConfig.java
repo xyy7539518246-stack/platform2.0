@@ -25,7 +25,12 @@ public class WebConfig {
         registration.setFilter(jwtAuthenticationFilter);
 
         // 设置拦截路径（所有 API 请求）
-        registration.addUrlPatterns("/api/*","/user/info/*","/user/update","/user/reset-password");
+        registration.addUrlPatterns(
+                "/api/*","/user/info/*",
+                "/user/update",
+                "/user/reset-password",
+                "/user/token/refresh"
+        );
 
         // 设置优先级（数字越小优先级越高）
         registration.setOrder(1);

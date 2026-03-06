@@ -4,14 +4,18 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.RoleEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.StatusEnum;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.mapper.UserMapper;
 import com.lisi.fitness.fitness_platform2.service.UserService;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.lisi.fitness.fitness_platform2.util.JwtUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
+import java.util.Date;
 import java.util.UUID;
 
 /**
@@ -22,8 +26,8 @@ import java.util.UUID;
 public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements UserService {
 
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-//    @Autowired
-//    private JwtUtil jwtUtil;
+    @Autowired
+    private JwtUtil jwtUtil;
     /**
      * 用户注册
      *
@@ -281,5 +285,66 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
         }
 
         return success;
+    }
+    /**
+     * 刷新 JWT 令牌
+     *
+     * @param token 旧的 JWT 令牌
+     * @return 新的登录响应（包含新 token）
+     */
+    @Override
+    public UserLoginResponse refreshToken(String token) {
+        if (token == null || token.trim().isEmpty()) {
+            throw new IllegalArgumentException("Token 不能为空");
+        }
+
+        String username;
+        try {
+            username = jwtUtil.getUsernameFromTokenWithoutValidation(token);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Token 格式无效");
+        }
+
+        UserPO user = baseMapper.findByUsername(username);
+        if (user == null) {
+            throw new IllegalArgumentException("用户不存在");
+        }
+
+        boolean isValid = jwtUtil.validateToken(token, user.getJwtSecret());
+        if (!isValid) {
+            throw new IllegalArgumentException("Token 已过期或无效");
+        }
+
+        String newJwtSecret = UUID.randomUUID().toString().replace("-", "");
+        user.setJwtSecret(newJwtSecret);
+        updateById(user);
+
+        String newToken = jwtUtil.createToken(username, newJwtSecret);
+        Date expirationDate = jwtUtil.getExpirationDateFromToken(newToken, newJwtSecret);
+        LocalDateTime expirationTime = LocalDateTime.ofInstant(
+                expirationDate.toInstant(),
+                java.time.ZoneId.systemDefault()
+        );
+
+        log.info("用户 {} 刷新 Token，已更新 JWT 密钥：{}", username,
+                newJwtSecret.substring(0, Math.min(8, newJwtSecret.length())));
+
+        return UserLoginResponse.builder()
+                .userId(user.getUserId())
+                .username(user.getUsername())
+                .phone(UserLoginResponse.maskPhone(user.getPhone()))
+                .email(UserLoginResponse.maskEmail(user.getEmail()))
+                .gender(user.getGender())
+                .role(user.getRole())
+                .grade(user.getGrade())
+                .status(user.getStatus())
+                .age(user.getAge())
+                .height(user.getHeight())
+                .weight(user.getWeight())
+                .fitnessGoal(user.getFitnessGoal())
+                .token(newToken)
+                .tokenType("Bearer")
+                .expirationTime(expirationTime)
+                .build();
     }
 }

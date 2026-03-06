@@ -1,9 +1,6 @@
 package com.lisi.fitness.fitness_platform2.controller;
 
-import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserLoginRequest;
-import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserRegisterRequest;
-import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserResetPasswordRequest;
-import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserUpdateRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.*;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.service.UserService;
@@ -200,6 +197,29 @@ public class UserController {
         } else {
             log.error("用户 {} 重置密码失败", currentUserId);
             return Result.fail("重置失败");
+        }
+    }
+    @PostMapping("/token/refresh")
+    public Result<UserLoginResponse> refreshToken(HttpServletRequest  request) {
+        log.info("=== 收到刷新 Token 请求 ===");
+
+        String authHeader = request.getHeader("Authorization");
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return Result.fail("Authorization header 不能为空且必须以 Bearer 开头");
+        }
+
+        String token = authHeader.substring(7);
+
+        try {
+            UserLoginResponse response = userService.refreshToken(token);
+            log.info("用户 {} 刷新 Token 成功", response.getUsername());
+            return Result.success(response);
+        } catch (IllegalArgumentException e) {
+            log.error("刷新 Token 失败：{}", e.getMessage());
+            return Result.fail(e.getMessage());
+        } catch (Exception e) {
+            log.error("刷新 Token 异常", e);
+            return Result.fail("刷新失败");
         }
     }
 }

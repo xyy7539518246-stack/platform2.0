@@ -1,6 +1,7 @@
 package com.lisi.fitness.fitness_platform2.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 
 /**
@@ -16,5 +17,5 @@ public interface UserService extends IService<UserPO> {
     UserPO getUserById(Long userId);
     boolean updateUserInfo(Long userId, UserPO userPO);
     boolean resetPassword(Long userId, String oldPassword, String newPassword);
-
+    UserLoginResponse refreshToken(String token);
 }
