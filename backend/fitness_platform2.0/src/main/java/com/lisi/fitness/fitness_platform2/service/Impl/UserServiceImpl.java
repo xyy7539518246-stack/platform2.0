@@ -368,8 +368,18 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
         }
 
         String newJwtSecret = UUID.randomUUID().toString().replace("-", "");
-        user.setJwtSecret(newJwtSecret);
-        updateById(user);
+
+        UserPO updateEntity = new UserPO();
+        updateEntity.setUserId(user.getUserId());
+        updateEntity.setJwtSecret(newJwtSecret);
+        updateEntity.setVersion(user.getVersion() != null ? user.getVersion() + 1 : 1);
+
+        int rows = baseMapper.updateById(updateEntity);
+
+        if (rows == 0) {
+            log.warn("用户 {} 刷新 Token 失败，乐观锁冲突（版本号：{}）", username, user.getVersion());
+            throw new RuntimeException("刷新 Token 失败，可能因为并发操作，请重试");
+        }
 
         String newToken = jwtUtil.createToken(username, newJwtSecret);
         Date expirationDate = jwtUtil.getExpirationDateFromToken(newToken, newJwtSecret);
