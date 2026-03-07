@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lisi.fitness.fitness_platform2.constant.enums.RoleEnum;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.AdminAddRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserPageRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserPageResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.service.UserService;
@@ -38,7 +39,7 @@ public class AdminController {
     public Result<Boolean> addAdmin(HttpServletRequest request, @RequestBody @Validated AdminAddRequest requestDTO) {
         log.info("=== 收到管理员添加请求 ===");
         log.info("adminUsername: {}", requestDTO.getUsername());
-        log.info("adminPhone: {}", requestDTO.getPhone());
+        log.info("adminPhone: {}", UserLoginResponse.maskPhone(requestDTO.getPhone()));
 
         String errorMessage = authUtil.validateAdminPermission(request);
         if (errorMessage != null) {
@@ -71,7 +72,7 @@ public class AdminController {
         log.info("=== 收到分页查询用户列表请求 ===");
         log.info("current: {}, pageSize: {}", pageRequest.getCurrent(), pageRequest.getPageSize());
         log.info("username: {}, phone: {}, role: {}",
-                pageRequest.getUsername(), pageRequest.getPhone(), pageRequest.getRole());
+                pageRequest.getUsername(), UserLoginResponse.maskPhone(pageRequest.getPhone()), pageRequest.getRole());
 
         String errorMessage = authUtil.validateAdminPermission(request);
         if (errorMessage != null) {
