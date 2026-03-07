@@ -31,10 +31,6 @@ public class DietPlanDetailResponse {
      */
     private BigDecimal calorieKcal;
 
-    /**
-     * 关联用户ID
-     */
-    private Long userId;
 
     /**
      * 关联健身计划ID

@@ -85,6 +85,13 @@ public class FitnessPlanPO implements Serializable {
     private String exerciseActionIds;
 
     /**
+     * 关联饮食计划 ID 列表
+     * 存储多个饮食计划 ID，用逗号分隔（如："1,2,3,4"）
+     * 对应数据库字段：diet_plan_ids
+     */
+    private String dietPlanIds;
+
+    /**
      * 创建人
      * 计划的创建者，可以是"system"（系统）或"algorithm"（算法）等
      * 默认值为"system"

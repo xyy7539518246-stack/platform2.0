@@ -50,12 +50,6 @@ public class DietPlanPO implements Serializable {
      */
     private BigDecimal calorieKcal;
 
-    /**
-     * 关联用户ID
-     * 用于标识该计划所属的用户，可为空（表示公共模板）
-     * 对应数据库字段：user_id
-     */
-    private Long userId;
 
     /**
      * 关联健身计划ID

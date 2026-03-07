@@ -1,0 +1,440 @@
+package com.lisi.fitness.fitness_platform2.service.Impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.lisi.fitness.fitness_platform2.constant.enums.GenderEnum;
+import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
+import com.lisi.fitness.fitness_platform2.constant.enums.PlanStatusEnum;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanGenerateRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.DietPlanDetailResponse;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanGenerateResponse;
+import com.lisi.fitness.fitness_platform2.entity.PO.DietPlanPO;
+import com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO;
+import com.lisi.fitness.fitness_platform2.entity.PO.FitnessPlanPO;
+import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
+import com.lisi.fitness.fitness_platform2.mapper.FitnessPlanMapper;
+import com.lisi.fitness.fitness_platform2.service.DietPlanService;
+import com.lisi.fitness.fitness_platform2.service.ExerciseActionService;
+import com.lisi.fitness.fitness_platform2.service.FitnessPlanService;
+import com.lisi.fitness.fitness_platform2.service.UserService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * 健身计划业务逻辑实现类
+ */
+@Slf4j
+@Service
+public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, FitnessPlanPO> implements FitnessPlanService {
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private ExerciseActionService exerciseActionService;
+
+    @Autowired
+    private DietPlanService dietPlanService;
+
+    /**
+     * 根据用户信息自动生成健身计划
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public FitnessPlanGenerateResponse autoGeneratePlan(Long userId, FitnessPlanGenerateRequest request) {
+        log.info("=== 开始为用户 {} 自动生成健身计划 ===", userId);
+
+        // 1. 获取用户信息
+        UserPO user = userService.getById(userId);
+        if (user == null) {
+            throw new IllegalArgumentException("用户不存在");
+        }
+
+        log.info("用户信息：username={}, age={}, gender={}, height={}, weight={}, fitnessGoal={}, grade={}",
+                user.getUsername(), user.getAge(), user.getGender(),
+                user.getHeight(), user.getWeight(), user.getFitnessGoal(), user.getGrade());
+
+        // 2. 计算用户画像数据
+        UserProfile profile = calculateUserProfile(user);
+        log.info("用户画像：BMR={}, TDEE={}, 目标热量={}", profile.getBmr(), profile.getTdee(), profile.getTargetCalories());
+
+        // 3. 生成训练计划
+        TrainingPlan trainingPlan = generateTrainingPlan(user, request, profile);
+        log.info("训练计划：动作数量={}, 动作 IDs={}",
+                trainingPlan.getExerciseActions().size(), trainingPlan.getExerciseActionIds());
+
+        // 4. 生成饮食计划
+        List<DietPlanPO> dietPlans = generateDietPlans(user, profile, request.getPlanType());
+        log.info("饮食计划：生成数量={}", dietPlans.size());
+
+        // 5. 持久化健身计划
+        FitnessPlanPO fitnessPlan = saveFitnessPlan(userId, request, trainingPlan, dietPlans);
+        log.info("健身计划已保存：planId={}, planOrder={}", fitnessPlan.getPlanId(), fitnessPlan.getPlanOrder());
+
+        // 6. 持久化饮食计划
+        List<DietPlanDetailResponse> dietPlanResponses = saveDietPlans(dietPlans, userId, fitnessPlan.getPlanId());
+
+        // 7. 构建响应
+        FitnessPlanGenerateResponse response = buildResponse(fitnessPlan, trainingPlan, dietPlans, profile, dietPlanResponses);
+
+        log.info("健身计划生成成功：planId={}, 动作数={}, 饮食方案数={}",
+                fitnessPlan.getPlanId(), trainingPlan.getExerciseActions().size(), dietPlans.size());
+
+        return response;
+    }
+
+    /**
+     * 计算用户画像
+     */
+    private UserProfile calculateUserProfile(UserPO user) {
+        UserProfile profile = new UserProfile();
+
+        // 1. 计算 BMR（基础代谢率）
+        double bmr;
+        if (user.getGender() == GenderEnum.MALE) {
+            bmr = 88.362 + (13.397 * user.getWeight()) + (4.799 * user.getHeight() * 100) - (5.677 * user.getAge());
+        } else {
+            bmr = 447.593 + (9.247 * user.getWeight()) + (3.098 * user.getHeight() * 100) - (4.330 * user.getAge());
+        }
+        profile.setBmr(bmr);
+
+        // 2. 根据健身等级计算 TDEE（每日总消耗）
+        double activityFactor;
+        switch (user.getGrade()) {
+            case INTERMEDIATE:
+                activityFactor = 1.55;
+                break;
+            case ADVANCED:
+                activityFactor = 1.725;
+                break;
+            case EXPERT:
+                activityFactor = 1.9;
+                break;
+            default: // BEGINNER
+                activityFactor = 1.375;
+        }
+        profile.setTdee(bmr * activityFactor);
+
+        // 3. 根据健身目标调整热量
+        double targetCalories;
+        String goal = user.getFitnessGoal();
+        if (goal != null && goal.contains("增肌")) {
+            targetCalories = profile.getTdee() + 400;
+        } else if (goal != null && goal.contains("减脂")) {
+            targetCalories = profile.getTdee() - 400;
+        } else {
+            targetCalories = profile.getTdee();
+        }
+        profile.setTargetCalories((int) Math.round(targetCalories));
+
+        return profile;
+    }
+
+    /**
+     * 生成训练计划
+     */
+    private TrainingPlan generateTrainingPlan(UserPO user, FitnessPlanGenerateRequest request, UserProfile profile) {
+        TrainingPlan plan = new TrainingPlan();
+
+        // 1. 确定训练频率
+        int trainingDays;
+        if (request.getTrainingDaysPerWeek() != null) {
+            trainingDays = Math.min(Math.max(request.getTrainingDaysPerWeek(), 3), 6);
+        } else {
+            switch (user.getGrade()) {
+                case INTERMEDIATE:
+                    trainingDays = 4;
+                    break;
+                case ADVANCED:
+                case EXPERT:
+                    trainingDays = 5;
+                    break;
+                default:
+                    trainingDays = 3;
+            }
+        }
+        plan.setTrainingDaysPerWeek(trainingDays);
+
+        // 2. 筛选合适的动作
+        QueryWrapper<ExerciseActionPO> queryWrapper = new QueryWrapper<>();
+
+        // 难度匹配
+        Integer difficulty;
+        switch (user.getGrade()) {
+            case INTERMEDIATE:
+                difficulty = 2;
+                break;
+            case ADVANCED:
+                difficulty = 3;
+                break;
+            case EXPERT:
+                difficulty = 4;
+                break;
+            default:
+                difficulty = 1;
+        }
+        queryWrapper.eq("difficulty", difficulty);
+
+        // 器械偏好筛选
+        if (request.getPreferredEquipment() != null && !request.getPreferredEquipment().isEmpty()) {
+            queryWrapper.and(qw -> qw.eq("equipment", request.getPreferredEquipment())
+                    .or().eq("equipment", "无器械"));
+        }
+
+        // 肌群偏好筛选
+        if (request.getPreferredMuscle() != null && !request.getPreferredMuscle().isEmpty()) {
+            queryWrapper.eq("target_muscle", request.getPreferredMuscle());
+        }
+
+        // 状态筛选（只选启用的动作）
+        queryWrapper.eq("status", 1);
+
+        List<ExerciseActionPO> actions = exerciseActionService.list(queryWrapper);
+
+        // 如果没有筛选到动作，使用默认动作
+        if (actions.isEmpty()) {
+            actions = exerciseActionService.list(new QueryWrapper<ExerciseActionPO>()
+                    .eq("status", 1)
+                    .orderByAsc("action_id")
+                    .last("LIMIT 10"));
+        }
+
+        // 3. 限制动作数量（每个训练日 5-8 个动作）
+        int maxActions = trainingDays * 6;
+        if (actions.size() > maxActions) {
+            actions = actions.subList(0, maxActions);
+        }
+
+        plan.setExerciseActions(actions);
+        plan.setExerciseActionIds(actions.stream()
+                .map(ExerciseActionPO::getActionId)
+                .map(String::valueOf)
+                .collect(Collectors.joining(",")));
+
+        return plan;
+    }
+
+    /**
+     * 生成饮食计划
+     */
+    private List<DietPlanPO> generateDietPlans(UserPO user, UserProfile profile, String planType) {
+        List<DietPlanPO> dietPlans = new ArrayList<>();
+
+        // 1. 计算宏量营养素分配
+        int targetCalories = profile.getTargetCalories();
+        double proteinGrams, fatGrams, carbGrams;
+
+        String goal = user.getFitnessGoal();
+        if (goal != null && goal.contains("增肌")) {
+            proteinGrams = 2.0 * user.getWeight();
+            fatGrams = 0.9 * user.getWeight();
+            carbGrams = (targetCalories - (proteinGrams * 4 + fatGrams * 9)) / 4;
+        } else if (goal != null && goal.contains("减脂")) {
+            proteinGrams = 1.8 * user.getWeight();
+            fatGrams = 0.7 * user.getWeight();
+            carbGrams = (targetCalories - (proteinGrams * 4 + fatGrams * 9)) / 4;
+        } else {
+            proteinGrams = 1.6 * user.getWeight();
+            fatGrams = 0.8 * user.getWeight();
+            carbGrams = (targetCalories - (proteinGrams * 4 + fatGrams * 9)) / 4;
+        }
+
+        // 2. 分配三餐 + 加餐的热量
+        double breakfastCalories = targetCalories * 0.25;
+        double lunchCalories = targetCalories * 0.35;
+        double dinnerCalories = targetCalories * 0.25;
+        double snackCalories = targetCalories * 0.15;
+
+        // 3. 查询饮食方案
+        String[] mealTypes = {"早餐", "午餐", "晚餐", "加餐"};
+        double[] mealCalories = {breakfastCalories, lunchCalories, dinnerCalories, snackCalories};
+
+        for (int i = 0; i < mealTypes.length; i++) {
+            String mealType = mealTypes[i];
+            double targetMealCalories = mealCalories[i];
+
+            // 查询符合热量范围的饮食方案（±50kcal 误差）
+            QueryWrapper<DietPlanPO> queryWrapper = new QueryWrapper<>();
+            queryWrapper.eq("meal_type", mealType)
+                    .between("calorie_kcal",
+                            BigDecimal.valueOf(targetMealCalories - 50),
+                            BigDecimal.valueOf(targetMealCalories + 50))
+                    .orderByAsc("diet_id")
+                    .last("LIMIT 1");
+
+            List<DietPlanPO> plans = dietPlanService.list(queryWrapper);
+
+            if (!plans.isEmpty()) {
+                // 关键修复：复制一份，清除 dietId，避免主键冲突
+                DietPlanPO template = plans.get(0);
+                DietPlanPO newPlan = new DietPlanPO();
+                newPlan.setDietName(template.getDietName());
+                newPlan.setMaterials(template.getMaterials());
+                newPlan.setCalorieKcal(template.getCalorieKcal());
+                newPlan.setMealType(template.getMealType());
+                newPlan.setIsDeleted(0);
+                // 不设置 dietId，让数据库自动生成
+                dietPlans.add(newPlan);
+            } else {
+                // 如果没有匹配的，创建一个默认方案
+                DietPlanPO defaultPlan = createDefaultDietPlan(mealType, targetMealCalories);
+                dietPlans.add(defaultPlan);
+            }
+        }
+
+        return dietPlans;
+    }
+
+    /**
+     * 创建默认饮食计划
+     */
+    private DietPlanPO createDefaultDietPlan(String mealType, double calories) {
+        DietPlanPO plan = new DietPlanPO();
+        plan.setMealType(mealType);
+        plan.setDietName(mealType + " - 均衡营养");
+        plan.setCalorieKcal(BigDecimal.valueOf(calories).setScale(2, BigDecimal.ROUND_HALF_UP));
+
+        String materials;
+        switch (mealType) {
+            case "早餐":
+                materials = "燕麦片 50g, 鸡蛋 2 个，牛奶 250ml, 水果 1 份";
+                break;
+            case "午餐":
+                materials = "鸡胸肉 150g, 米饭 200g, 蔬菜 200g, 橄榄油 10g";
+                break;
+            case "晚餐":
+                materials = "鱼肉 150g, 红薯 150g, 西兰花 200g";
+                break;
+            default:
+                materials = "坚果 30g, 酸奶 100g";
+        }
+        plan.setMaterials(materials);
+        plan.setIsDeleted(0);
+
+        return plan;
+    }
+
+    /**
+     * 保存健身计划
+     */
+    private FitnessPlanPO saveFitnessPlan(Long userId, FitnessPlanGenerateRequest request, TrainingPlan trainingPlan, List<DietPlanPO> dietPlans) {
+        // 获取用户下一个计划顺序号
+        QueryWrapper<FitnessPlanPO> countQuery = new QueryWrapper<>();
+        countQuery.eq("user_id", userId)
+                .eq("is_deleted", 0);
+        Long count = baseMapper.selectCount(countQuery);
+        int planOrder = count.intValue() + 1;
+
+        // 构建饮食计划 ID 列表
+        String dietPlanIds = dietPlans.stream()
+                .map(DietPlanPO::getDietId)
+                .map(String::valueOf)
+                .collect(Collectors.joining(","));
+
+        FitnessPlanPO fitnessPlan = new FitnessPlanPO();
+        fitnessPlan.setUserId(userId);
+        fitnessPlan.setPlanOrder(planOrder);
+        fitnessPlan.setPlanType(request.getPlanType());
+        fitnessPlan.setStartTime(request.getStartTime() != null ? request.getStartTime() : LocalDateTime.now());
+        fitnessPlan.setEndTime(request.getEndTime() != null ? request.getEndTime() : LocalDateTime.now().plusDays(30));
+        fitnessPlan.setStatus(PlanStatusEnum.ON_GOING);
+        fitnessPlan.setCheckInTimes(0);
+        fitnessPlan.setExerciseActionIds(trainingPlan.getExerciseActionIds());
+        fitnessPlan.setDietPlanIds(dietPlanIds);
+        fitnessPlan.setCreator("algorithm");
+        fitnessPlan.setIsDeleted(0);
+
+        baseMapper.insert(fitnessPlan);
+        return fitnessPlan;
+    }
+
+    /**
+     * 保存饮食计划
+     */
+    private List<DietPlanDetailResponse> saveDietPlans(List<DietPlanPO> dietPlans, Long userId, Long fitnessPlanId) {
+        List<DietPlanDetailResponse> responses = new ArrayList<>();
+
+        for (DietPlanPO plan : dietPlans) {
+            plan.setFitnessPlanId(fitnessPlanId);
+            plan.setIsDeleted(0);
+            dietPlanService.save(plan);
+
+            DietPlanDetailResponse response = new DietPlanDetailResponse();
+            response.setDietId(plan.getDietId());
+            response.setDietName(plan.getDietName());
+            response.setMaterials(plan.getMaterials());
+            response.setCalorieKcal(plan.getCalorieKcal());
+            response.setMealType(plan.getMealType());
+            responses.add(response);
+        }
+
+        return responses;
+    }
+
+    /**
+     * 构建响应对象
+     */
+    private FitnessPlanGenerateResponse buildResponse(FitnessPlanPO fitnessPlan, TrainingPlan trainingPlan,
+                                                      List<DietPlanPO> dietPlans, UserProfile profile,
+                                                      List<DietPlanDetailResponse> dietPlanResponses) {
+        return FitnessPlanGenerateResponse.builder()
+                .planId(fitnessPlan.getPlanId())
+                .userId(fitnessPlan.getUserId())
+                .planOrder(fitnessPlan.getPlanOrder())
+                .planType(fitnessPlan.getPlanType())
+                .status(fitnessPlan.getStatus())
+                .exerciseActionIds(trainingPlan.getExerciseActions().stream()
+                        .map(ExerciseActionPO::getActionId)
+                        .collect(Collectors.toList()))
+                .dietPlanIds(dietPlans.stream()
+                        .map(DietPlanPO::getDietId)
+                        .collect(Collectors.toList()))
+                .dailyCalorieIntake(profile.getTargetCalories())
+                .bmr(profile.getBmr())
+                .tdee(profile.getTdee())
+                .startTime(fitnessPlan.getStartTime())
+                .endTime(fitnessPlan.getEndTime())
+                .createTime(fitnessPlan.getCreateTime())
+                .dietPlans(dietPlanResponses)
+                .build();
+    }
+
+    /**
+     * 用户画像数据类
+     */
+    private static class UserProfile {
+        private double bmr;
+        private double tdee;
+        private int targetCalories;
+
+        public double getBmr() { return bmr; }
+        public void setBmr(double bmr) { this.bmr = bmr; }
+        public double getTdee() { return tdee; }
+        public void setTdee(double tdee) { this.tdee = tdee; }
+        public int getTargetCalories() { return targetCalories; }
+        public void setTargetCalories(int targetCalories) { this.targetCalories = targetCalories; }
+    }
+
+    /**
+     * 训练计划数据类
+     */
+    private static class TrainingPlan {
+        private List<ExerciseActionPO> exerciseActions;
+        private String exerciseActionIds;
+        private int trainingDaysPerWeek;
+
+        public List<ExerciseActionPO> getExerciseActions() { return exerciseActions; }
+        public void setExerciseActions(List<ExerciseActionPO> exerciseActions) { this.exerciseActions = exerciseActions; }
+        public String getExerciseActionIds() { return exerciseActionIds; }
+        public void setExerciseActionIds(String exerciseActionIds) { this.exerciseActionIds = exerciseActionIds; }
+        public int getTrainingDaysPerWeek() { return trainingDaysPerWeek; }
+        public void setTrainingDaysPerWeek(int trainingDaysPerWeek) { this.trainingDaysPerWeek = trainingDaysPerWeek; }
+    }
+}

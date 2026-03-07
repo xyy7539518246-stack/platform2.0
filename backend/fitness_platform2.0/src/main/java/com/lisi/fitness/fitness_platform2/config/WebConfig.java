@@ -30,6 +30,7 @@ public class WebConfig {
                 "/user/update",
                 "/user/reset-password",
                 "/user/token/refresh",
+                "/fitnessplan/*",
                 "/admin/*"
         );
 
