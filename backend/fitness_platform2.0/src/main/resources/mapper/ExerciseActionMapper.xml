@@ -2,16 +2,16 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.lisi.fitness.fitness_platform2.mapper.ExerciseActionMapper">
 
-    <!-- 1. 根据目标肌群查询动作 -->
+    <!-- 根据目标肌群查询动作 -->
     <select id="selectByTargetMuscle" resultType="com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO">
-        SELECT * FROM t_exercise_action
+        SELECT * FROM exercise_action
         WHERE target_muscle = #{targetMuscle}
           AND is_deleted = 0
     </select>
 
-    <!-- 2. 多条件组合查询（与 Mapper 接口中的 selectByCondition 对应） -->
+    <!-- 多条件组合查询 -->
     <select id="selectByCondition" resultType="com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO">
-        SELECT * FROM t_exercise_action
+        SELECT * FROM exercise_action
         <where>
             <if test="difficulty != null">
                 AND difficulty = #{difficulty}

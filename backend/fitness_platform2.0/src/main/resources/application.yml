@@ -19,11 +19,11 @@ spring:
       max-lifetime: 1800000     # 连接最大存活时间（30分钟）
 
 # MyBatis 配置
-MyBatis- plus:
-  # Mapper XML文件路径（对应resources/mapper目录下的所有XML）
+mybatis-plus:
+  # Mapper XML 文件路径（对应 resources/mapper 目录下的所有 XML）
   mapper-locations: classpath:mapper/**/*.xml
-  # 实体类别名包（简化XML中的类名，无需写全限定名）
-  type-aliases-package: com.lisi.fitness.entity
+  # 实体类别名包（简化 XML 中的类名，无需写全限定名）
+  type-aliases-package: com.lisi.fitness.fitness_platform2.entity.PO
   # MyBatis 全局配置（可选）
   configuration:
     map-underscore-to-camel-case: true  # 开启下划线转驼峰（如user_id → userId）
@@ -31,12 +31,21 @@ MyBatis- plus:
     # 全局配置
   global-config:
     db-config:
+      field-strategy: ignored
       logic-delete-field: isDeleted  # 全局逻辑删除字段
       logic-delete-value: 1  # 逻辑已删除值
       logic-not-delete-value: 0  # 逻辑未删除值
+  logging:
+    level:
+      com.lisi.fitness.fitness_platform2.mapper: DEBUG
+      com.lisi.fitness.fitness_platform2.service: DEBUG
 
 # 服务器配置（可选）
 server:
   port: 8080  # 项目启动端口
   servlet:
     context-path: /  # 项目访问根路径
+# JWT 配置
+jwt:
+  secret-key: ${JWT_SECRET_KEY:fitness-platform-secret-key-for-jwt-token-generation-and-validation}
+  validity-in-milliseconds: 86400000  # 24 小时

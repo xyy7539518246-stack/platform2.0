@@ -13,7 +13,8 @@
         <result column="grade" property="grade"/>
         <result column="height" property="height"/>
         <result column="weight" property="weight"/>
-        <result column="fitnessgoal" property="fitnessgoal"/>
+        <result column="fitness_goal" property="fitnessGoal"/>
+        <result column="jwt_secret" property="jwtSecret"/>
         <result column="register_time" property="registerTime"/>
         <result column="login_time" property="loginTime"/>
         <result column="status" property="status"/>
