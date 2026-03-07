@@ -1,6 +1,9 @@
 package com.lisi.fitness.fitness_platform2.service;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserPageRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 
 /**
@@ -9,8 +12,20 @@ import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 
 public interface UserService extends IService<UserPO> {
     boolean register(UserPO userPO);
+    boolean addAdmin(UserPO userPO);
     UserPO findByUsername(String username);
     UserPO findByPhone(String phone);
     UserPO findByEmail(String email);
+    UserPO login(String usernameOrPhone, String password);
+    UserPO getUserById(Long userId);
+    boolean updateUserInfo(Long userId, UserPO userPO);
+    boolean resetPassword(Long userId, String oldPassword, String newPassword);
+    UserLoginResponse refreshToken(String token);
 
+    /**
+     * 分页查询用户列表
+     * @param request 分页查询参数
+     * @return 分页结果
+     */
+    Page<UserPO> pageUsers(UserPageRequest request);
 }

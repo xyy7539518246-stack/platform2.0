@@ -56,6 +56,7 @@ public class UserPO implements Serializable {
     /**
      * 生日
      */
+    @TableField("birthday")
     @Past(message = "生日必须在当前日期之前")
     private LocalDateTime birthday;
 
@@ -106,18 +107,19 @@ public class UserPO implements Serializable {
     /**
      * 健身目标
      */
+    @TableField("fitness_goal")
     @Builder.Default
-    private String fitness_goal="";
+    private String fitnessGoal="";
     /**
      * 盐值（暂时不用）
      */
-    @TableField(exist = false)
-    private String salt;
+    @TableField("version")
+    private Integer version;
 
     /**
      * JWT 密钥（暂时不用）
      */
-    @TableField(exist = false)
+    @TableField("jwt_secret")
     private String jwtSecret;
 
     /**
