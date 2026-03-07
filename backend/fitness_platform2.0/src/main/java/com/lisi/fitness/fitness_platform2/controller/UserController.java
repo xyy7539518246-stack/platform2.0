@@ -1,8 +1,6 @@
 package com.lisi.fitness.fitness_platform2.controller;
 
-import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserLoginRequest;
-import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserRegisterRequest;
-import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserUpdateRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.*;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.service.UserService;
@@ -62,9 +60,7 @@ public class UserController {
         UserPO user = userService.login(request.getUsername(), request.getPassword());
         // 重新从数据库获取用户信息，确保 jwtSecret 是最新的
         UserPO freshUser = userService.getUserById(user.getUserId());
-        log.info("=== 创建 Token ===");
-        log.info("用户 {} 的 jwtSecret: {}", freshUser.getUsername(),
-                freshUser.getJwtSecret() != null ? freshUser.getJwtSecret().substring(0, Math.min(8, freshUser.getJwtSecret().length())) : "null");
+        log.info("用户 {} 登录成功，将生成 Token", freshUser.getUsername());
 
         String token = jwtUtil.createToken(user.getUsername(), user.getJwtSecret());
         Date expirationDate = jwtUtil.getExpirationDateFromToken(token, user.getJwtSecret());
@@ -170,6 +166,58 @@ public class UserController {
         } else {
             log.error("用户 {} 更新个人信息失败", currentUserId);
             return Result.fail("更新失败");
+        }
+    }
+
+    @PostMapping("/reset-password")
+    public Result<Boolean> resetPassword(HttpServletRequest request, @RequestBody @Validated UserResetPasswordRequest resetRequest) {
+        log.info("=== 收到重置密码请求 ===");
+
+        Boolean authenticated = (Boolean) request.getAttribute("authenticated");
+        if (authenticated == null || !authenticated) {
+            return Result.fail("未认证，请先登录");
+        }
+
+        Long currentUserId = (Long) request.getAttribute("userId");
+        if (currentUserId == null) {
+            return Result.fail("无法获取当前用户 ID");
+        }
+
+        if (!resetRequest.getNewPassword().equals(resetRequest.getConfirmPassword())) {
+            return Result.fail("两次输入的新密码不一致");
+        }
+
+        boolean success = userService.resetPassword(currentUserId, resetRequest.getOldPassword(), resetRequest.getNewPassword());
+
+        if (success) {
+            log.info("用户 {} 重置密码成功", currentUserId);
+            return Result.success(true);
+        } else {
+            log.error("用户 {} 重置密码失败", currentUserId);
+            return Result.fail("重置失败");
+        }
+    }
+    @PostMapping("/token/refresh")
+    public Result<UserLoginResponse> refreshToken(HttpServletRequest  request) {
+        log.info("=== 收到刷新 Token 请求 ===");
+
+        String authHeader = request.getHeader("Authorization");
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return Result.fail("Authorization header 不能为空且必须以 Bearer 开头");
+        }
+
+        String token = authHeader.substring(7);
+
+        try {
+            UserLoginResponse response = userService.refreshToken(token);
+            log.info("用户 {} 刷新 Token 成功", response.getUsername());
+            return Result.success(response);
+        } catch (IllegalArgumentException e) {
+            log.error("刷新 Token 失败：{}", e.getMessage());
+            return Result.fail(e.getMessage());
+        } catch (Exception e) {
+            log.error("刷新 Token 异常", e);
+            return Result.fail("刷新失败");
         }
     }
 }
