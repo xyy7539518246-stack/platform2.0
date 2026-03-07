@@ -113,8 +113,8 @@ public class UserPO implements Serializable {
     /**
      * 盐值（暂时不用）
      */
-    @TableField(exist = false)
-    private String salt;
+    @TableField("version")
+    private Integer version;
 
     /**
      * JWT 密钥（暂时不用）

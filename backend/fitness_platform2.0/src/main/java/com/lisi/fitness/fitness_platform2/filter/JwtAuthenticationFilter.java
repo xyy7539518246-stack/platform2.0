@@ -73,9 +73,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter{
             response.getWriter().write("{\"error\": \"User not found\"}");
             return;
         }
-        log.info("用户 {} 的 jwtSecret: {}", username,
-                user.getJwtSecret() != null ? user.getJwtSecret().substring(0, Math.min(8, user.getJwtSecret().length())) : "null");
-
         // 第三步：使用用户当前的 jwtSecret 验证 token
         boolean userValid = false;
         try {
