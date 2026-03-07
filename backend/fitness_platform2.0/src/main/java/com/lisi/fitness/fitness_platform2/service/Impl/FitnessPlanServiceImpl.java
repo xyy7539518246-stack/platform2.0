@@ -19,6 +19,7 @@ import com.lisi.fitness.fitness_platform2.service.FitnessPlanService;
 import com.lisi.fitness.fitness_platform2.service.UserService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +36,7 @@ import java.util.stream.Collectors;
 public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, FitnessPlanPO> implements FitnessPlanService {
 
     @Autowired
+    @Lazy
     private UserService userService;
 
     @Autowired
@@ -332,12 +334,7 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
         Long count = baseMapper.selectCount(countQuery);
         int planOrder = count.intValue() + 1;
 
-        // 构建饮食计划 ID 列表
-        String dietPlanIds = dietPlans.stream()
-                .map(DietPlanPO::getDietId)
-                .map(String::valueOf)
-                .collect(Collectors.joining(","));
-
+        // 先创建健身计划（不设置 dietPlanIds）
         FitnessPlanPO fitnessPlan = new FitnessPlanPO();
         fitnessPlan.setUserId(userId);
         fitnessPlan.setPlanOrder(planOrder);
@@ -347,31 +344,59 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
         fitnessPlan.setStatus(PlanStatusEnum.ON_GOING);
         fitnessPlan.setCheckInTimes(0);
         fitnessPlan.setExerciseActionIds(trainingPlan.getExerciseActionIds());
-        fitnessPlan.setDietPlanIds(dietPlanIds);
         fitnessPlan.setCreator("algorithm");
         fitnessPlan.setIsDeleted(0);
 
+        // 插入健身计划，生成 planId
         baseMapper.insert(fitnessPlan);
+        log.info("健身计划已插入：planId={}", fitnessPlan.getPlanId());
+
+        // 现在有了 fitnessPlanId，保存饮食计划并收集 dietId
+        List<Long> dietIdList = new ArrayList<>();
+        for (DietPlanPO plan : dietPlans) {
+            plan.setFitnessPlanId(fitnessPlan.getPlanId());
+            plan.setIsDeleted(0);
+            dietPlanService.save(plan);
+
+            // 收集保存后的 dietId
+            log.info("保存饮食计划：dietId={}, dietName={}", plan.getDietId(), plan.getDietName());
+            if (plan.getDietId() != null) {
+                dietIdList.add(plan.getDietId());
+            }
+        }
+
+        // 构建 dietPlanIds 字符串
+        String dietPlanIds = dietIdList.stream()
+                .map(String::valueOf)
+                .collect(Collectors.joining(","));
+
+        log.info("构建 dietPlanIds 字符串：{}", dietPlanIds);
+
+        // 更新健身计划的 dietPlanIds 字段
+        fitnessPlan.setDietPlanIds(dietPlanIds);
+        baseMapper.updateById(fitnessPlan);
+        log.info("健身计划已更新：planId={}, dietPlanIds={}", fitnessPlan.getPlanId(), fitnessPlan.getDietPlanIds());
+
         return fitnessPlan;
     }
 
     /**
-     * 保存饮食计划
+     * 保存饮食计划并返回响应 DTO 列表
      */
     private List<DietPlanDetailResponse> saveDietPlans(List<DietPlanPO> dietPlans, Long userId, Long fitnessPlanId) {
         List<DietPlanDetailResponse> responses = new ArrayList<>();
 
         for (DietPlanPO plan : dietPlans) {
-            plan.setFitnessPlanId(fitnessPlanId);
-            plan.setIsDeleted(0);
-            dietPlanService.save(plan);
+            // 不再调用 dietPlanService.save(plan)，因为已经在 saveFitnessPlan 中保存过了
 
+            // 构建响应对象
             DietPlanDetailResponse response = new DietPlanDetailResponse();
             response.setDietId(plan.getDietId());
             response.setDietName(plan.getDietName());
             response.setMaterials(plan.getMaterials());
             response.setCalorieKcal(plan.getCalorieKcal());
             response.setMealType(plan.getMealType());
+            response.setFitnessPlanId(plan.getFitnessPlanId());
             responses.add(response);
         }
 
@@ -393,8 +418,8 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
                 .exerciseActionIds(trainingPlan.getExerciseActions().stream()
                         .map(ExerciseActionPO::getActionId)
                         .collect(Collectors.toList()))
-                .dietPlanIds(dietPlans.stream()
-                        .map(DietPlanPO::getDietId)
+                .dietPlanIds(dietPlanResponses.stream()
+                        .map(DietPlanDetailResponse::getDietId)
                         .collect(Collectors.toList()))
                 .dailyCalorieIntake(profile.getTargetCalories())
                 .bmr(profile.getBmr())

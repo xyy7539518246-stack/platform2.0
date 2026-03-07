@@ -37,12 +37,6 @@ public class DietPlanUpdateRequest {
     private BigDecimal calorieKcal;
 
     /**
-     * 关联用户ID
-     * 用于标识该计划所属的用户，可选更新
-     */
-    private Long userId;
-
-    /**
      * 关联健身计划ID
      * 用于关联具体的健身计划，实现运动与饮食的联动，可选更新
      */
