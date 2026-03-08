@@ -85,6 +85,13 @@ public class FitnessPlanPO implements Serializable {
     private String exerciseActionIds;
 
     /**
+     * 健身动作重复次数列表
+     * 存储多个健身动作的重复次数，用逗号分隔（如："3,4,5,6,7"）
+     * 对应数据库字段：exercise_action_reps
+     */
+    @TableField("exercise_action_reps")
+    private String exerciseActionReps;
+    /**
      * 关联饮食计划 ID 列表
      * 存储多个饮食计划 ID，用逗号分隔（如："1,2,3,4"）
      * 对应数据库字段：diet_plan_ids

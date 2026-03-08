@@ -48,6 +48,10 @@ public class FitnessPlanGenerateResponse {
     private List<Long> exerciseActionIds;
 
     /**
+     * 健身动作 repetition 次数 （与健身动作id一一对应）
+     */
+    private List<Integer> exerciseActionReps;
+    /**
      * 饮食计划 ID 列表
      */
     private List<Long> dietPlanIds;

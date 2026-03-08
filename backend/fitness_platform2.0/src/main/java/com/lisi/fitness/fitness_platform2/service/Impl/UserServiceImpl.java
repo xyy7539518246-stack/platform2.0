@@ -7,16 +7,23 @@ import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.RoleEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.StatusEnum;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserPageRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.DietPlanDetailResponse;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.ExerciseActionDetailResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanSummaryResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
+import com.lisi.fitness.fitness_platform2.entity.PO.DietPlanPO;
+import com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO;
 import com.lisi.fitness.fitness_platform2.entity.PO.FitnessPlanPO;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.mapper.UserMapper;
+import com.lisi.fitness.fitness_platform2.service.DietPlanService;
+import com.lisi.fitness.fitness_platform2.service.ExerciseActionService;
 import com.lisi.fitness.fitness_platform2.service.FitnessPlanService;
 import com.lisi.fitness.fitness_platform2.service.UserService;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.lisi.fitness.fitness_platform2.util.JwtUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -41,6 +48,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
     @Autowired
     @Lazy
     private FitnessPlanService fitnessPlanService;
+
+    @Autowired
+    @Lazy
+    private DietPlanService dietPlanService;
+
+    @Autowired
+    @Lazy
+    private ExerciseActionService exerciseActionService;
     /**
      * 用户注册
      *
@@ -514,8 +529,56 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
                                 .map(Long::valueOf)
                                 .collect(Collectors.toList());
                         response.setExerciseActionIds(actionIds);
+
+                        List<Integer> repsList;
+                        if (plan.getExerciseActionReps() != null && !plan.getExerciseActionReps().trim().isEmpty()) {
+                            repsList = Arrays.stream(plan.getExerciseActionReps().split(","))
+                                    .map(String::trim)
+                                    .filter(s -> !s.isEmpty() && !"null".equals(s))
+                                    .map(Integer::valueOf)
+                                    .collect(Collectors.toList());
+                    } else {
+                            repsList = new ArrayList<>();
+                    }
+
+                    // 解析 exercise_action_reps 字符串为 Integer 列表（新增）
+                    if (plan.getExerciseActionReps() != null && !plan.getExerciseActionReps().trim().isEmpty()) {
+                        List<Integer> reps = Arrays.stream(plan.getExerciseActionReps().split(","))
+                                .map(String::trim)
+                                .filter(s -> !s.isEmpty() && !"null".equals(s))
+                                .map(Integer::valueOf)
+                                .collect(Collectors.toList());
+                        response.setExerciseActionReps(reps);
+                    } else {
+                        response.setExerciseActionReps(new ArrayList<>());
+                    }
+
+                    response.setExerciseActionReps(repsList);
+
+                    List<FitnessPlanSummaryResponse.ExerciseActionWithReps> actionsWithReps = new ArrayList<>();
+                        for (int i = 0; i < actionIds.size(); i++) {
+                            try {
+                                Long actionId = actionIds.get(i);
+                                ExerciseActionPO actionPO = exerciseActionService.getById(actionId);
+                                if (actionPO != null) {
+                                    ExerciseActionDetailResponse actionDetail = new ExerciseActionDetailResponse();
+                                    BeanUtils.copyProperties(actionPO, actionDetail);
+
+                                    Integer reps = (i < repsList.size()) ? repsList.get(i) : 0;
+
+                                    FitnessPlanSummaryResponse.ExerciseActionWithReps actionWithReps =
+                                            new FitnessPlanSummaryResponse.ExerciseActionWithReps(actionDetail, reps);
+                                    actionsWithReps.add(actionWithReps);
+                                }
+                            } catch (Exception e) {
+                                log.warn("查询锻炼动作详情失败，actionId: {}", actionIds.get(i), e);
+                            }
+                        }
+                        response.setExerciseActionsWithReps(actionsWithReps);
                     } else {
                         response.setExerciseActionIds(new ArrayList<>());
+                        response.setExerciseActionReps(new ArrayList<>());
+                        response.setExerciseActionsWithReps(new ArrayList<>());
                     }
 
                     // 解析 diet_plan_ids 字符串为 Long 列表（添加 null 检查）
@@ -526,8 +589,24 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
                                 .map(Long::valueOf)
                                 .collect(Collectors.toList());
                         response.setDietPlanIds(dietIds);
+
+                        List<DietPlanDetailResponse> dietPlans = new ArrayList<>();
+                        for (Long dietId : dietIds) {
+                            try {
+                                DietPlanPO dietPlan = dietPlanService.getById(dietId);
+                                if (dietPlan != null) {
+                                    DietPlanDetailResponse dietPlanResponse = new DietPlanDetailResponse();
+                                    BeanUtils.copyProperties(dietPlan, dietPlanResponse);
+                                    dietPlans.add(dietPlanResponse);
+                                }
+                            } catch (Exception e) {
+                                log.warn("查询饮食计划详情失败，dietId: {}", dietId, e);
+                            }
+                        }
+                        response.setDietPlans(dietPlans);
                     } else {
                         response.setDietPlanIds(new ArrayList<>());
+                        response.setDietPlans(new ArrayList<>());
                     }
 
                     return response;

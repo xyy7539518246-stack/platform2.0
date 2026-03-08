@@ -55,6 +55,11 @@ public class FitnessPlanSummaryResponse {
     private List<Long> exerciseActionIds;
 
     /**
+     * 健身动作的重复次数列表
+     */
+    private List<Integer> exerciseActionReps;
+
+    /**
      * 关联的饮食计划 ID 列表
      */
     private List<Long> dietPlanIds;
@@ -63,4 +68,32 @@ public class FitnessPlanSummaryResponse {
      * 创建时间
      */
     private LocalDateTime createTime;
+
+    /**
+     * 关联的饮食计划详情列表
+     */
+    private List<DietPlanDetailResponse> dietPlans;
+
+    /**
+     * 健身动作详情与次数配对列表（新增字段）
+     */
+    private List<ExerciseActionWithReps> exerciseActionsWithReps;
+
+    /**
+     * 健身动作详情与次数配对内部类
+     */
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ExerciseActionWithReps {
+        /**
+         * 健身动作详情
+         */
+        private ExerciseActionDetailResponse action;
+
+        /**
+         * 重复次数
+         */
+        private Integer reps;
+    }
 }

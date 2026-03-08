@@ -220,9 +220,91 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
                 .map(String::valueOf)
                 .collect(Collectors.joining(",")));
 
+        // 4. 为每个动作生成推荐次数（新增）
+        List<Integer> repsList = generateActionReps(actions, user, profile);
+        plan.setExerciseActionReps(repsList.stream()
+                .map(String::valueOf)
+                .collect(Collectors.joining(",")));
+
         return plan;
     }
 
+    /**
+     * 为健身动作生成推荐次数
+     * 根据用户等级、健身目标和动作类型智能分配次数
+     */
+    private List<Integer> generateActionReps(List<ExerciseActionPO> actions, UserPO user, UserProfile profile) {
+        List<Integer> repsList = new ArrayList<>();
+
+        // 根据健身目标确定次数范围
+        int minReps, maxReps;
+        String goal = user.getFitnessGoal();
+
+        if (goal != null && goal.contains("增肌")) {
+            // 增肌：8-12 次（肌肥大区间）
+            minReps = 8;
+            maxReps = 12;
+        } else if (goal != null && goal.contains("减脂")) {
+            // 减脂：12-20 次（耐力区间）
+            minReps = 12;
+            maxReps = 20;
+        } else {
+            // 维持/力量：4-8 次（力量区间）
+            minReps = 4;
+            maxReps = 8;
+        }
+
+        // 根据等级微调
+        int levelAdjustment = 0;
+        switch (user.getGrade()) {
+            case BEGINNER:
+                levelAdjustment = -2;  // 新手减少次数
+                break;
+            case INTERMEDIATE:
+                levelAdjustment = 0;
+                break;
+            case ADVANCED:
+                levelAdjustment = 2;
+                break;
+            case EXPERT:
+                levelAdjustment = 4;
+                break;
+        }
+
+        // 为每个动作生成次数
+        Random random = new Random();
+        for (ExerciseActionPO action : actions) {
+            // 基础次数在范围内随机
+            int baseReps = minReps + random.nextInt(maxReps - minReps + 1);
+
+            // 根据难度调整：难度越高，次数适当减少
+            int difficultyAdjustment = 0;
+            if (action.getDifficulty() != null) {
+                switch (action.getDifficulty()) {
+                    case 1:  // 简单
+                        difficultyAdjustment = 2;
+                        break;
+                    case 2:  // 中等
+                        difficultyAdjustment = 0;
+                        break;
+                    case 3:  // 困难
+                        difficultyAdjustment = -2;
+                        break;
+                    case 4:  // 专家
+                        difficultyAdjustment = -4;
+                        break;
+                }
+            }
+
+            // 计算最终次数（至少 3 次，最多 25 次）
+            int finalReps = baseReps + levelAdjustment + difficultyAdjustment;
+            finalReps = Math.max(3, Math.min(25, finalReps));
+
+            repsList.add(finalReps);
+        }
+
+        return repsList;
+    }
     /**
      * 生成饮食计划
      */
@@ -344,6 +426,7 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
         fitnessPlan.setStatus(PlanStatusEnum.ON_GOING);
         fitnessPlan.setCheckInTimes(0);
         fitnessPlan.setExerciseActionIds(trainingPlan.getExerciseActionIds());
+        fitnessPlan.setExerciseActionReps(trainingPlan.getExerciseActionReps());  // 新增：设置动作次数
         fitnessPlan.setCreator("algorithm");
         fitnessPlan.setIsDeleted(0);
 
@@ -418,6 +501,7 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
                 .exerciseActionIds(trainingPlan.getExerciseActions().stream()
                         .map(ExerciseActionPO::getActionId)
                         .collect(Collectors.toList()))
+                .exerciseActionReps(parseRepsString(trainingPlan.getExerciseActionReps()))  // 新增：解析次数列表
                 .dietPlanIds(dietPlanResponses.stream()
                         .map(DietPlanDetailResponse::getDietId)
                         .collect(Collectors.toList()))
@@ -429,6 +513,20 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
                 .createTime(fitnessPlan.getCreateTime())
                 .dietPlans(dietPlanResponses)
                 .build();
+    }
+
+    /**
+     * 解析次数字符串为 Integer 列表
+     */
+    private List<Integer> parseRepsString(String repsString) {
+        if (repsString == null || repsString.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        return Arrays.stream(repsString.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(Integer::valueOf)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -453,12 +551,15 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
     private static class TrainingPlan {
         private List<ExerciseActionPO> exerciseActions;
         private String exerciseActionIds;
+        private String exerciseActionReps;
         private int trainingDaysPerWeek;
 
         public List<ExerciseActionPO> getExerciseActions() { return exerciseActions; }
         public void setExerciseActions(List<ExerciseActionPO> exerciseActions) { this.exerciseActions = exerciseActions; }
         public String getExerciseActionIds() { return exerciseActionIds; }
         public void setExerciseActionIds(String exerciseActionIds) { this.exerciseActionIds = exerciseActionIds; }
+        public String getExerciseActionReps() { return exerciseActionReps; }
+        public void setExerciseActionReps(String exerciseActionReps) { this.exerciseActionReps = exerciseActionReps; }
         public int getTrainingDaysPerWeek() { return trainingDaysPerWeek; }
         public void setTrainingDaysPerWeek(int trainingDaysPerWeek) { this.trainingDaysPerWeek = trainingDaysPerWeek; }
     }
