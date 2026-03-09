@@ -2,6 +2,7 @@ package com.lisi.fitness.fitness_platform2.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanGenerateRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanDetailResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanGenerateResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.FitnessPlanPO;
 
@@ -24,4 +25,13 @@ public interface FitnessPlanService extends IService<FitnessPlanPO> {
      * @return 删除结果
      */
     boolean deletePlan(Long userId, Long planId);
+
+    /**
+     * 查询单个健身计划详情
+     * @param currentUserId 当前用户 ID
+     * @param planId 计划 ID
+     * @param isAdmin 是否为管理员
+     * @return 健身计划详情
+     */
+    FitnessPlanDetailResponse getPlanDetail(Long currentUserId, Long planId, boolean isAdmin);
 }

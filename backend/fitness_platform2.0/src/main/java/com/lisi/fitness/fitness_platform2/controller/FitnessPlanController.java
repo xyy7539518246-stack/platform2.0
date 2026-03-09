@@ -1,6 +1,7 @@
 package com.lisi.fitness.fitness_platform2.controller;
 
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanGenerateRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanDetailResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanGenerateResponse;
 import com.lisi.fitness.fitness_platform2.service.FitnessPlanService;
 import com.lisi.fitness.fitness_platform2.util.AuthUtil;
@@ -72,6 +73,65 @@ public class FitnessPlanController {
         }
     }
 
+    /**
+     * 查询单个健身计划详情
+     * 权限控制：
+     * - 普通用户只能查询自己的计划（JWT 校验 userId 匹配）
+     * - 管理员可以查询所有计划（JWT 校验 role=admin）
+     *
+     * @param request HTTP 请求
+     * @param planId 计划 ID
+     * @return 健身计划详情
+     */
+    @GetMapping("/{planId}")
+    public Result<FitnessPlanDetailResponse> getPlanDetail(
+            HttpServletRequest request,
+            @PathVariable Long planId) {
+
+        log.info("=== 收到查询健身计划详情请求 ===");
+        log.info("planId: {}", planId);
+
+        // 1. 验证用户是否已登录
+        Boolean authenticated = authUtil.isAuthenticated(request);
+        if (authenticated == null || !authenticated) {
+            log.warn("用户未认证，无法查询健身计划");
+            return Result.fail("请先登录");
+        }
+
+        // 2. 获取当前用户 ID 和角色信息
+        Long currentUserId = authUtil.getCurrentUserId(request);
+        if (currentUserId == null) {
+            log.error("无法获取当前用户 ID");
+            return Result.fail("无法获取用户信息");
+        }
+
+        // 3. 判断是否为管理员
+        boolean isAdmin = authUtil.isAdmin(request);
+
+        log.info("当前用户 ID: {}, 是否为管理员：{}, 要查询的计划 ID: {}",
+                currentUserId, isAdmin, planId);
+
+        try {
+            // 4. 调用业务逻辑查询（会校验权限）
+            FitnessPlanDetailResponse response = fitnessPlanService.getPlanDetail(
+                    currentUserId, planId, isAdmin);
+
+            log.info("健身计划查询成功：planId={}, userId={}, 动作数={}, 饮食计划数={}",
+                    response.getPlanId(),
+                    response.getUserId(),
+                    response.getExerciseActionsWithReps() != null ? response.getExerciseActionsWithReps().size() : 0,
+                    response.getDietPlans() != null ? response.getDietPlans().size() : 0);
+
+            return Result.success(response);
+
+        } catch (IllegalArgumentException e) {
+            log.error("健身计划查询失败：{}", e.getMessage());
+            return Result.fail(e.getMessage());
+        } catch (Exception e) {
+            log.error("健身计划查询异常", e);
+            return Result.fail("查询失败：" + e.getMessage());
+        }
+    }
     /**
      * 删除健身计划
      * 逻辑删除，状态改为已取消

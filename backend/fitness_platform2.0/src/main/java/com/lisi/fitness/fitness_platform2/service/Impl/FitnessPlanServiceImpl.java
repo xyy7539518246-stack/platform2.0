@@ -6,8 +6,7 @@ import com.lisi.fitness.fitness_platform2.constant.enums.GenderEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.PlanStatusEnum;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanGenerateRequest;
-import com.lisi.fitness.fitness_platform2.entity.DTO.response.DietPlanDetailResponse;
-import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanGenerateResponse;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.*;
 import com.lisi.fitness.fitness_platform2.entity.PO.DietPlanPO;
 import com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO;
 import com.lisi.fitness.fitness_platform2.entity.PO.FitnessPlanPO;
@@ -18,6 +17,7 @@ import com.lisi.fitness.fitness_platform2.service.ExerciseActionService;
 import com.lisi.fitness.fitness_platform2.service.FitnessPlanService;
 import com.lisi.fitness.fitness_platform2.service.UserService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -572,6 +572,128 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
         return updateCount > 0;
     }
 
+    /**
+     * 查询单个健身计划详情
+     */
+    @Override
+    public FitnessPlanDetailResponse getPlanDetail(Long currentUserId, Long planId, boolean isAdmin) {
+        log.info("=== 开始查询健身计划详情，planId={}, currentUserId={}, isAdmin={} ===",
+                planId, currentUserId, isAdmin);
+
+        // 1. 查询健身计划
+        FitnessPlanPO plan = getById(planId);
+        if (plan == null) {
+            log.error("健身计划不存在：planId={}", planId);
+            throw new IllegalArgumentException("健身计划不存在");
+        }
+
+        log.info("查询到健身计划：planId={}, planOrder={}, userId={}, status={}",
+                plan.getPlanId(), plan.getPlanOrder(), plan.getUserId(), plan.getStatus());
+
+        // 2. 权限校验：非管理员只能查询自己的计划
+        if (!isAdmin && !plan.getUserId().equals(currentUserId)) {
+            log.error("权限校验失败：当前用户 ID={}, 计划用户 ID={}", currentUserId, plan.getUserId());
+            throw new IllegalArgumentException("无权查询其他用户的健身计划");
+        }
+
+        // 3. 转换为详情响应 DTO
+        FitnessPlanDetailResponse response = FitnessPlanDetailResponse.builder()
+                .planId(plan.getPlanId())
+                .userId(plan.getUserId())
+                .planOrder(plan.getPlanOrder())
+                .planType(plan.getPlanType())
+                .status(plan.getStatus())
+                .checkInTimes(plan.getCheckInTimes())
+                .creator(plan.getCreator())
+                .startTime(plan.getStartTime())
+                .endTime(plan.getEndTime())
+                .createTime(plan.getCreateTime())
+                .updateTime(plan.getUpdateTime())
+                .build();
+
+        // 4. 解析健身动作 ID 列表
+        if (plan.getExerciseActionIds() != null && !plan.getExerciseActionIds().trim().isEmpty()) {
+            List<Long> actionIds = Arrays.stream(plan.getExerciseActionIds().split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty() && !"null".equals(s))
+                    .map(Long::valueOf)
+                    .collect(Collectors.toList());
+            response.setExerciseActionIds(actionIds);
+
+            // 解析健身动作重复次数
+            List<Integer> repsList = new ArrayList<>();
+            if (plan.getExerciseActionReps() != null && !plan.getExerciseActionReps().trim().isEmpty()) {
+                repsList = Arrays.stream(plan.getExerciseActionReps().split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty() && !"null".equals(s))
+                        .map(Integer::valueOf)
+                        .collect(Collectors.toList());
+            }
+            response.setExerciseActionReps(repsList);
+
+            // 5. 查询健身动作详情并组装
+            List<FitnessPlanSummaryResponse.ExerciseActionWithReps> actionsWithReps = new ArrayList<>();
+            for (int i = 0; i < actionIds.size(); i++) {
+                Long actionId = actionIds.get(i);
+                try {
+                    ExerciseActionPO actionPO = exerciseActionService.getById(actionId);
+                    if (actionPO != null) {
+                        ExerciseActionDetailResponse actionDetail = new ExerciseActionDetailResponse();
+                        BeanUtils.copyProperties(actionPO, actionDetail);
+
+                        Integer reps = (i < repsList.size()) ? repsList.get(i) : 0;
+
+                        FitnessPlanSummaryResponse.ExerciseActionWithReps actionWithReps =
+                                new FitnessPlanSummaryResponse.ExerciseActionWithReps(actionDetail, reps);
+                        actionsWithReps.add(actionWithReps);
+                    }
+                } catch (Exception e) {
+                    log.warn("查询锻炼动作详情失败，actionId: {}", actionId, e);
+                }
+            }
+            response.setExerciseActionsWithReps(actionsWithReps);
+        } else {
+            response.setExerciseActionIds(new ArrayList<>());
+            response.setExerciseActionReps(new ArrayList<>());
+            response.setExerciseActionsWithReps(new ArrayList<>());
+        }
+
+        // 6. 解析饮食计划 ID 列表
+        if (plan.getDietPlanIds() != null && !plan.getDietPlanIds().trim().isEmpty()) {
+            List<Long> dietIds = Arrays.stream(plan.getDietPlanIds().split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty() && !"null".equals(s))
+                    .map(Long::valueOf)
+                    .collect(Collectors.toList());
+            response.setDietPlanIds(dietIds);
+
+            // 7. 查询饮食计划详情
+            List<DietPlanDetailResponse> dietPlans = new ArrayList<>();
+            for (Long dietId : dietIds) {
+                try {
+                    DietPlanPO dietPlan = dietPlanService.getById(dietId);
+                    if (dietPlan != null) {
+                        DietPlanDetailResponse dietPlanResponse = new DietPlanDetailResponse();
+                        BeanUtils.copyProperties(dietPlan, dietPlanResponse);
+                        dietPlans.add(dietPlanResponse);
+                    }
+                } catch (Exception e) {
+                    log.warn("查询饮食计划详情失败，dietId: {}", dietId, e);
+                }
+            }
+            response.setDietPlans(dietPlans);
+        } else {
+            response.setDietPlanIds(new ArrayList<>());
+            response.setDietPlans(new ArrayList<>());
+        }
+
+        log.info("健身计划详情查询成功：planId={}, 动作数={}, 饮食计划数={}",
+                planId,
+                response.getExerciseActionsWithReps() != null ? response.getExerciseActionsWithReps().size() : 0,
+                response.getDietPlans() != null ? response.getDietPlans().size() : 0);
+
+        return response;
+    }
     /**
      * 用户画像数据类
      */
