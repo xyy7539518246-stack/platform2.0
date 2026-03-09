@@ -22,11 +22,11 @@ public class DietPlanPO implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 饮食计划ID（主键）
+     * 饮食计划 ID（主键）
      * 使用 MyBatis-Plus 的自动增长策略，由数据库自动生成
      * 对应数据库字段：diet_id
      */
-    @TableId(type = IdType.AUTO)
+    @TableId(value = "diet_id", type = IdType.AUTO)
     private Long dietId;
 
     /**
@@ -34,6 +34,7 @@ public class DietPlanPO implements Serializable {
      * 例如："增肌期早餐"、"减脂期晚餐"等
      * 对应数据库字段：diet_name
      */
+    @TableField("diet_name")
     private String dietName;
 
     /**
@@ -41,27 +42,23 @@ public class DietPlanPO implements Serializable {
      * 存储该计划所需的主要食材及用量
      * 对应数据库字段：materials
      */
+    @TableField("materials")
     private String materials;
 
     /**
      * 热量（千卡）
-     * 该饮食计划的总热量值，保留2位小数
+     * 该饮食计划的总热量值，保留 2 位小数
      * 对应数据库字段：calorie_kcal
      */
+    @TableField("calorie_kcal")
     private BigDecimal calorieKcal;
 
     /**
-     * 关联用户ID
-     * 用于标识该计划所属的用户，可为空（表示公共模板）
-     * 对应数据库字段：user_id
-     */
-    private Long userId;
-
-    /**
-     * 关联健身计划ID
+     * 关联健身计划 ID
      * 用于关联具体的健身计划，实现运动与饮食的联动
      * 对应数据库字段：fitness_plan_id
      */
+    @TableField("fitness_plan_id")
     private Long fitnessPlanId;
 
     /**
@@ -69,6 +66,7 @@ public class DietPlanPO implements Serializable {
      * 标识该计划适用的餐次，如"早餐"、"午餐"、"晚餐"、"加餐"
      * 对应数据库字段：meal_type
      */
+    @TableField("meal_type")
     private String mealType;
 
     /**
