@@ -10,24 +10,25 @@ import com.lisi.fitness.fitness_platform2.entity.PO.DietPlanPO;
 import com.lisi.fitness.fitness_platform2.service.DietPlanService;
 import com.lisi.fitness.fitness_platform2.util.Result;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import javax.annotation.Resource;
+
 /**
- * 饮食计划管理控制器
- * 提供饮食计划的增删改查及分页查询功能
- * 接口前缀：/diet-plan
+ * 饮食计划控制器
+ * 处理饮食计划的增删改查请求
  *
- * @author Fitness Platform Team
- * @version 1.0
+ * 注意：在 QueryWrapper 中使用数据库字段名（下划线命名），而不是实体类属性名（驼峰命名）
  */
-@RestController
+@Controller
 @RequestMapping("/diet-plan")
+@ResponseBody
 public class DietPlanController {
 
-    @Autowired
+    @Resource
     private DietPlanService dietPlanService;
 
     /**
@@ -42,7 +43,6 @@ public class DietPlanController {
      *     "dietName": "增肌期早餐",
      *     "materials": "鸡蛋 2 个、牛奶 250ml、燕麦片 50g",
      *     "calorieKcal": 450.50,
-     *     "userId": 1,
      *     "fitnessPlanId": 1,
      *     "mealType": "早餐"
      * }
@@ -51,7 +51,6 @@ public class DietPlanController {
      *                dietName - 必填，饮食计划名称
      *                materials - 可选，食材描述
      *                calorieKcal - 可选，热量值（千卡）
-     *                userId - 可选，关联用户 ID
      *                fitnessPlanId - 可选，关联健身计划 ID
      *                mealType - 可选，餐型（早餐/午餐/晚餐/加餐）
      * @return 操作结果（true-成功，false-失败）
@@ -139,23 +138,23 @@ public class DietPlanController {
 
     /**
      * 分页查询饮食计划列表
-     * 支持按计划名称、餐型、用户 ID 进行条件筛选
+     * 支持按计划名称、餐型、健身计划 ID 进行条件筛选
      *
      * 请求方式：GET
-     * 请求 URL：/diet-plan/page?pageNum=1&pageSize=10&dietName=早餐&mealType=早餐&userId=1
+     * 请求 URL：/diet-plan/page?pageNum=1&pageSize=10&dietName=早餐&mealType=早餐&fitnessPlanId=1
      *
      * 参数说明：
      *   pageNum - 页码，默认第 1 页
      *   pageSize - 每页条数，默认 10 条
      *   dietName - 可选，计划名称模糊查询
      *   mealType - 可选，餐型精确查询
-     *   userId - 可选，用户 ID 精确查询
+     *   fitnessPlanId - 可选，健身计划 ID 精确查询
      *
      * @param pageNum  页码，默认值为 1
      * @param pageSize 每页条数，默认值为 10
      * @param dietName 计划名称（可选，支持模糊查询）
      * @param mealType 餐型（可选，精确匹配）
-     * @param userId   用户 ID（可选，精确匹配）
+     * @param fitnessPlanId   健身计划 ID（可选，精确匹配）
      * @return 分页结果集
      *         包含：total（总记录数）、pages（总页数）、records（当前页数据列表）
      */
@@ -165,31 +164,36 @@ public class DietPlanController {
             @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(required = false) String dietName,
             @RequestParam(required = false) String mealType,
-            @RequestParam(required = false) Long userId) {
+            @RequestParam(required = false) Long fitnessPlanId) {
 
         // 1. 构建分页对象
         // MyBatis-Plus 的 Page 对象会自动处理分页逻辑
         Page<DietPlanPO> page = new Page<>(pageNum, pageSize);
 
         // 2. 构建动态查询条件
+        // 重要提示：在 QueryWrapper 中使用数据库字段名（下划线命名），而不是实体类属性名
         QueryWrapper<DietPlanPO> queryWrapper = new QueryWrapper<>();
 
         // 如果提供了计划名称，添加模糊查询条件
+        // 使用数据库字段名 "diet_name" 而不是实体类属性名 "dietName"
         if (StringUtils.hasText(dietName)) {
             queryWrapper.like("diet_name", dietName); // 例如：diet_name LIKE '%早餐%'
         }
 
         // 如果提供了餐型，添加精确查询条件
+        // 使用数据库字段名 "meal_type" 而不是实体类属性名 "mealType"
         if (StringUtils.hasText(mealType)) {
             queryWrapper.eq("meal_type", mealType); // 例如：meal_type = '早餐'
         }
 
-        // 如果提供了用户 ID，添加精确查询条件
-        if (userId != null) {
-            queryWrapper.eq("user_id", userId); // 例如：user_id = 1
+        // 如果提供了健身计划 ID，添加精确查询条件
+        // 使用数据库字段名 "fitness_plan_id" 而不是实体类属性名 "fitnessPlanId"
+        if (fitnessPlanId != null) {
+            queryWrapper.eq("fitness_plan_id", fitnessPlanId); // 例如：fitness_plan_id = 1
         }
 
         // 按创建时间倒序排列，最新的计划排在前面
+        // 使用数据库字段名 "create_time" 而不是实体类属性名 "createTime"
         queryWrapper.orderByDesc("create_time");
 
         // 3. 执行分页查询

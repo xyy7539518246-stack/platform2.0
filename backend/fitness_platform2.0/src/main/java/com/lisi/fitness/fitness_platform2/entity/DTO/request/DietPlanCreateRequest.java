@@ -27,12 +27,12 @@ public class DietPlanCreateRequest {
 
     /**
      * 热量（千卡）
-     * 该饮食计划的总热量值，保留2位小数，可为空
+     * 该饮食计划的总热量值，保留 2 位小数，可为空
      */
     private BigDecimal calorieKcal;
 
     /**
-     * 关联健身计划ID
+     * 关联健身计划 ID
      * 用于关联具体的健身计划，实现运动与饮食的联动，可为空
      */
     private Long fitnessPlanId;

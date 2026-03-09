@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 public class DietPlanDetailResponse {
 
     /**
-     * 饮食计划ID（主键）
+     * 饮食计划 ID（主键）
      */
     private Long dietId;
 
@@ -31,9 +31,8 @@ public class DietPlanDetailResponse {
      */
     private BigDecimal calorieKcal;
 
-
     /**
-     * 关联健身计划ID
+     * 关联健身计划 ID
      */
     private Long fitnessPlanId;
 

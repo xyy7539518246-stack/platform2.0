@@ -6,16 +6,16 @@ import java.math.BigDecimal;
 
 /**
  * 饮食计划更新请求对象
- * 用于接收前端传递的修改饮食计划的数据，必须包含计划ID
+ * 用于接收前端传递的修改饮食计划的数据，必须包含计划 ID
  */
 @Data
 public class DietPlanUpdateRequest {
 
     /**
-     * 饮食计划ID（主键）
+     * 饮食计划 ID（主键）
      * 不能为空，用于定位要更新的数据库记录
      */
-    @NotNull(message = "饮食计划ID不能为空")
+    @NotNull(message = "饮食计划 ID 不能为空")
     private Long dietId;
 
     /**
@@ -32,12 +32,12 @@ public class DietPlanUpdateRequest {
 
     /**
      * 热量（千卡）
-     * 该饮食计划的总热量值，保留2位小数，可选更新
+     * 该饮食计划的总热量值，保留 2 位小数，可选更新
      */
     private BigDecimal calorieKcal;
 
     /**
-     * 关联健身计划ID
+     * 关联健身计划 ID
      * 用于关联具体的健身计划，实现运动与饮食的联动，可选更新
      */
     private Long fitnessPlanId;
