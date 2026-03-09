@@ -1,10 +1,13 @@
 package com.lisi.fitness.fitness_platform2.service.Impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.lisi.fitness.fitness_platform2.constant.enums.GenderEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.PlanStatusEnum;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.AdminFitnessPlanPageRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanGenerateRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.*;
 import com.lisi.fitness.fitness_platform2.entity.PO.DietPlanPO;
@@ -693,6 +696,144 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
                 response.getDietPlans() != null ? response.getDietPlans().size() : 0);
 
         return response;
+    }
+
+    /**
+     * 管理员分页查询所有健身计划
+     * @param request 分页查询参数
+     * @return 分页结果
+     */
+    @Override
+    public Page<AdminFitnessPlanItemResponse> pageAllPlans(AdminFitnessPlanPageRequest request) {
+        log.info("=== 管理员分页查询所有健身计划 ===");
+        log.info("查询参数：current={}, pageSize={}, planType={}, status={}, userId={}, username={}",
+                request.getCurrent(), request.getPageSize(),
+                request.getPlanType(), request.getStatus(),
+                request.getUserId(), request.getUsername());
+
+        // 1. 构建分页对象
+        Integer current = (request.getCurrent() == null) ? 1 : request.getCurrent();
+        Integer pageSize = (request.getPageSize() == null) ? 10 : request.getPageSize();
+        Page<FitnessPlanPO> page = new Page<>(current, pageSize);
+        // 2. 构建动态查询条件
+        QueryWrapper<FitnessPlanPO> queryWrapper = new QueryWrapper<>();
+
+        // 计划类型精确查询
+        if (request.getPlanType() != null && !request.getPlanType().trim().isEmpty()) {
+            queryWrapper.eq("plan_type", request.getPlanType());
+        }
+
+        // 计划状态精确查询
+        if (request.getStatus() != null && !request.getStatus().trim().isEmpty()) {
+            queryWrapper.eq("status", request.getStatus());
+        }
+
+        // 归属用户 ID 精确查询
+        if (request.getUserId() != null) {
+            queryWrapper.eq("user_id", request.getUserId());
+        }
+
+        // 归属用户姓名模糊查询（需要关联用户表）
+        if (request.getUsername() != null && !request.getUsername().trim().isEmpty()) {
+            // 使用子查询实现关联查询
+            QueryWrapper<UserPO> userQuery = new QueryWrapper<>();
+            userQuery.like("username", request.getUsername())
+                    .eq("is_deleted", 0);
+
+            // 获取匹配的用户 ID 列表
+            List<UserPO> matchedUsers = userService.list(userQuery);
+            List<Long> userIds = matchedUsers.stream()
+                    .map(UserPO::getUserId)
+                    .collect(Collectors.toList());
+
+            if (userIds.isEmpty()) {
+                // 如果没有匹配的用户，返回空结果
+                Page<AdminFitnessPlanItemResponse> emptyPage = new Page<>(request.getCurrent(), request.getPageSize(), 0);
+                return emptyPage;
+            }
+
+            queryWrapper.in("user_id", userIds);
+        }
+
+        // 只查询未删除的计划
+        queryWrapper.eq("is_deleted", 0);
+
+        // 按创建时间倒序排列
+        queryWrapper.orderByDesc("create_time");
+
+        // 3. 执行分页查询
+        Page<FitnessPlanPO> poPage = this.page(page, queryWrapper);
+
+        log.info("分页查询结果：总记录数={}, 总页数={}", poPage.getTotal(), poPage.getPages());
+
+        // 4. 批量将 PO 转换为响应 DTO，并补充归属者姓名
+        IPage<AdminFitnessPlanItemResponse> iPageResult = poPage.convert(po -> {
+            AdminFitnessPlanItemResponse response = AdminFitnessPlanItemResponse.builder()
+                    .planId(po.getPlanId())
+                    .userId(po.getUserId())
+                    .planOrder(po.getPlanOrder())
+                    .planType(po.getPlanType())
+                    .status(po.getStatus())
+                    .checkInTimes(po.getCheckInTimes())
+                    .creator(po.getCreator())
+                    .startTime(po.getStartTime())
+                    .endTime(po.getEndTime())
+                    .createTime(po.getCreateTime())
+                    .updateTime(po.getUpdateTime())
+                    .build();
+
+            // 查询归属用户姓名
+            try {
+                UserPO user = userService.getById(po.getUserId());
+                if (user != null) {
+                    response.setUsername(user.getUsername());
+                } else {
+                    response.setUsername("未知用户");
+                }
+            } catch (Exception e) {
+                log.warn("查询归属用户姓名失败，userId: {}", po.getUserId(), e);
+                response.setUsername("未知用户");
+            }
+
+            // 5. 统计关联的健身动作数量
+            if (po.getExerciseActionIds() != null && !po.getExerciseActionIds().trim().isEmpty()) {
+                List<Long> actionIds = Arrays.stream(po.getExerciseActionIds().split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty() && !"null".equals(s))
+                        .map(Long::valueOf)
+                        .collect(Collectors.toList());
+                response.setExerciseActionCount(actionIds.size());
+            } else {
+                response.setExerciseActionCount(0);
+            }
+
+            // 6. 统计关联的饮食计划数量
+            if (po.getDietPlanIds() != null && !po.getDietPlanIds().trim().isEmpty()) {
+                List<Long> dietIds = Arrays.stream(po.getDietPlanIds().split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty() && !"null".equals(s))
+                        .map(Long::valueOf)
+                        .collect(Collectors.toList());
+                response.setDietPlanCount(dietIds.size());
+            } else {
+                response.setDietPlanCount(0);
+            }
+            return response;
+        });
+
+        // 7. 将 IPage 转换为 Page 返回
+        Page<AdminFitnessPlanItemResponse> responsePage = new Page<>(
+                iPageResult.getCurrent(),
+                iPageResult.getSize(),
+                iPageResult.getTotal()
+        );
+        responsePage.setRecords(iPageResult.getRecords());
+        responsePage.setPages(iPageResult.getPages());
+
+        log.info("管理员分页查询健身计划完成：total={}, pages={}",
+                responsePage.getTotal(), responsePage.getPages());
+
+        return responsePage;
     }
     /**
      * 用户画像数据类
