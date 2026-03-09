@@ -1,24 +1,44 @@
-// src/router/index.js
 import { createRouter, createWebHistory } from 'vue-router'
-
-// 1. 导入页面组件（先创建一个首页示例）
+// 严格匹配 pages 目录下的实际文件名（Home.vue，非 HomeView.vue）
 import Home from '../pages/Home.vue'
+import CourseListView from '../pages/CourseListView.vue'
+import CourseDetailView from '../pages/CourseDetailView.vue'
+import ProfileView from '../pages/ProfileView.vue'
+import LoginView from '../pages/LoginView.vue'
 
-// 2. 定义路由规则
 const routes = [
   {
-    path: '/',          // 浏览器访问的路径
-    name: 'Home',       // 路由名称（可选）
-    component: Home     // 对应显示的页面组件
+    path: '/',
+    name: 'home',
+    component: Home // 对应正确的 Home 组件
+  },
+  {
+    path: '/courses',
+    name: 'courses',
+    component: CourseListView
+  },
+  {
+    path: '/course/:id',
+    name: 'course-detail',
+    component: CourseDetailView
+  },
+  {
+    path: '/profile',
+    name: 'profile',
+    component: ProfileView
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: LoginView
   }
-  // 后续可以在这里添加更多页面，比如登录页、个人中心页
 ]
 
-// 3. 创建路由实例
 const router = createRouter({
-  history: createWebHistory(), // 使用 HTML5 历史模式（推荐）
-  routes                      // 传入路由规则
+  // 必须携带 BASE_URL，适配 Vite 环境
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes
 })
 
-// 4. 导出路由实例，供 main.js 使用
+// 确保唯一导出，无重复定义
 export default router
