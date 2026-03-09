@@ -530,6 +530,49 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
     }
 
     /**
+     * 删除健身计划（逻辑删除，状态改为已取消）
+     * @param userId 当前用户 ID
+     * @param planId 计划 ID
+     * @return 删除结果
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean deletePlan(Long userId, Long planId) {
+        log.info("=== 开始删除健身计划 ===");
+        log.info("userId: {}, planId: {}", userId, planId);
+
+        // 1. 查询健身计划
+        FitnessPlanPO plan = baseMapper.selectById(planId);
+        if (plan == null) {
+            throw new IllegalArgumentException("健身计划不存在");
+        }
+
+        log.info("查询到健身计划：planId={}, planOrder={}, userId={}, status={}",
+                plan.getPlanId(), plan.getPlanOrder(), plan.getUserId(), plan.getStatus());
+
+        // 2. 校验计划归属（用户只能删除自己的计划）
+        if (!plan.getUserId().equals(userId)) {
+            log.error("计划归属校验失败：当前用户 ID={}, 计划用户 ID={}", userId, plan.getUserId());
+            throw new IllegalArgumentException("无权删除其他用户的健身计划");
+        }
+
+        // 3. 检查计划状态（已取消的计划不能重复删除）
+        if (plan.getStatus() == PlanStatusEnum.CANCELED) {
+            log.warn("计划已取消，无需重复删除：planId={}", planId);
+            return true;
+        }
+
+        // 4. 逻辑删除：将状态改为已取消
+        plan.setStatus(PlanStatusEnum.CANCELED);
+        int updateCount = baseMapper.updateById(plan);
+
+        log.info("健身计划逻辑删除完成：planId={}, updateCount={}, 新状态={}",
+                planId, updateCount, plan.getStatus());
+
+        return updateCount > 0;
+    }
+
+    /**
      * 用户画像数据类
      */
     private static class UserProfile {

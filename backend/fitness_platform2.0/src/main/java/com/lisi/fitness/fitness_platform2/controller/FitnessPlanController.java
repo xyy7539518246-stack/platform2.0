@@ -71,4 +71,55 @@ public class FitnessPlanController {
             return Result.fail("生成失败：" + e.getMessage());
         }
     }
+
+    /**
+     * 删除健身计划
+     * 逻辑删除，状态改为已取消
+     * JWT 过滤器校验令牌有效性及 userId 匹配
+     * 用户仅能删除自身计划
+     */
+    @DeleteMapping("/delete/{planId}")
+    public Result<Boolean> deletePlan(
+            HttpServletRequest request,
+            @PathVariable Long planId) {
+
+        log.info("=== 收到删除健身计划请求 ===");
+        log.info("planId: {}", planId);
+
+        // 1. 验证用户是否已登录
+        Boolean authenticated = authUtil.isAuthenticated(request);
+        if (authenticated == null || !authenticated) {
+            log.warn("用户未认证，无法删除健身计划");
+            return Result.fail("请先登录");
+        }
+
+        // 2. 获取当前用户 ID
+        Long currentUserId = authUtil.getCurrentUserId(request);
+        if (currentUserId == null) {
+            log.error("无法获取当前用户 ID");
+            return Result.fail("无法获取用户信息");
+        }
+
+        log.info("当前用户 ID: {}, 要删除的计划 ID: {}", currentUserId, planId);
+
+        try {
+            // 3. 调用业务逻辑删除（会校验计划归属）
+            boolean success = fitnessPlanService.deletePlan(currentUserId, planId);
+
+            if (success) {
+                log.info("健身计划删除成功：planId={}, userId={}", planId, currentUserId);
+                return Result.success(true);
+            } else {
+                log.warn("健身计划删除失败：planId={}, userId={}", planId, currentUserId);
+                return Result.fail("删除失败");
+            }
+
+        } catch (IllegalArgumentException e) {
+            log.error("健身计划删除失败：{}", e.getMessage());
+            return Result.fail(e.getMessage());
+        } catch (Exception e) {
+            log.error("健身计划删除异常", e);
+            return Result.fail("删除失败：" + e.getMessage());
+        }
+    }
 }

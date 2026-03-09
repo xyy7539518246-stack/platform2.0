@@ -17,4 +17,11 @@ public interface FitnessPlanService extends IService<FitnessPlanPO> {
      * @return 生成的健身计划信息
      */
     FitnessPlanGenerateResponse autoGeneratePlan(Long userId, FitnessPlanGenerateRequest request);
+    /**
+     * 删除健身计划（逻辑删除，状态改为已取消）
+     * @param userId 当前用户 ID
+     * @param planId 计划 ID
+     * @return 删除结果
+     */
+    boolean deletePlan(Long userId, Long planId);
 }
