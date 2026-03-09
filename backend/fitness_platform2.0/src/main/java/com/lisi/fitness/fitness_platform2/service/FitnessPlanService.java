@@ -4,9 +4,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.AdminFitnessPlanPageRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanGenerateRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanListRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.AdminFitnessPlanItemResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanDetailResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanGenerateResponse;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanListResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.FitnessPlanPO;
 
 /**
@@ -44,4 +46,11 @@ public interface FitnessPlanService extends IService<FitnessPlanPO> {
      * @return 分页结果
      */
     Page<AdminFitnessPlanItemResponse> pageAllPlans(AdminFitnessPlanPageRequest request);
+    /**
+     * 用户分页查询自己的健身计划列表
+     * @param userId 用户 ID
+     * @param request 查询参数
+     * @return 分页结果
+     */
+    Page<FitnessPlanListResponse.FitnessPlanItemResponse> pageUserPlans(Long userId, FitnessPlanListRequest request);
 }

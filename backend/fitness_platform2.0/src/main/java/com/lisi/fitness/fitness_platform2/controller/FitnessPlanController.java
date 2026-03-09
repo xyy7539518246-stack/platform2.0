@@ -1,8 +1,11 @@
 package com.lisi.fitness.fitness_platform2.controller;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanGenerateRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanListRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanDetailResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanGenerateResponse;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanListResponse;
 import com.lisi.fitness.fitness_platform2.service.FitnessPlanService;
 import com.lisi.fitness.fitness_platform2.util.AuthUtil;
 import com.lisi.fitness.fitness_platform2.util.Result;
@@ -180,6 +183,68 @@ public class FitnessPlanController {
         } catch (Exception e) {
             log.error("健身计划删除异常", e);
             return Result.fail("删除失败：" + e.getMessage());
+        }
+    }
+    /**
+     * 用户分页查询自己的健身计划列表
+     * 支持分页、排序、条件筛选
+     * JWT 过滤器校验令牌有效性，用户仅能查询自己的计划
+     *
+     * @param request HTTP 请求
+     * @param listRequest 查询参数
+     * @return 分页结果
+     */
+    @GetMapping("/list")
+    public Result<FitnessPlanListResponse> listUserPlans(
+            HttpServletRequest request,
+            @Validated FitnessPlanListRequest listRequest) {
+
+        log.info("=== 收到查询健身计划列表请求 ===");
+        log.info("current: {}, pageSize: {}, planType: {}, status: {}",
+                listRequest.getCurrent(), listRequest.getPageSize(),
+                listRequest.getPlanType(), listRequest.getStatus());
+
+        // 1. 验证用户是否已登录
+        Boolean authenticated = authUtil.isAuthenticated(request);
+        if (authenticated == null || !authenticated) {
+            log.warn("用户未认证，无法查询健身计划列表");
+            return Result.fail("请先登录");
+        }
+
+        // 2. 获取当前用户 ID
+        Long currentUserId = authUtil.getCurrentUserId(request);
+        if (currentUserId == null) {
+            log.error("无法获取当前用户 ID");
+            return Result.fail("无法获取用户信息");
+        }
+
+        log.info("当前用户 ID: {}, 查询健身计划列表", currentUserId);
+
+        try {
+            // 3. 调用业务逻辑进行分页查询
+            Page<FitnessPlanListResponse.FitnessPlanItemResponse> planPage =
+                    fitnessPlanService.pageUserPlans(currentUserId, listRequest);
+
+            // 4. 构建响应对象
+            FitnessPlanListResponse response = FitnessPlanListResponse.builder()
+                    .total(planPage.getTotal())
+                    .pages(planPage.getPages())
+                    .current((int) planPage.getCurrent())
+                    .pageSize((int) planPage.getSize())
+                    .records(planPage.getRecords())
+                    .build();
+
+            log.info("健身计划列表查询成功：userId={}, total={}, pages={}, records={}",
+                    currentUserId, response.getTotal(), response.getPages(), response.getRecords().size());
+
+            return Result.success(response);
+
+        } catch (IllegalArgumentException e) {
+            log.error("健身计划列表查询失败：{}", e.getMessage());
+            return Result.fail(e.getMessage());
+        } catch (Exception e) {
+            log.error("健身计划列表查询异常", e);
+            return Result.fail("查询失败：" + e.getMessage());
         }
     }
 }

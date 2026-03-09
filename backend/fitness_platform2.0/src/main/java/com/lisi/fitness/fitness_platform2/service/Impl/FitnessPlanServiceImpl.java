@@ -9,6 +9,7 @@ import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.PlanStatusEnum;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.AdminFitnessPlanPageRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanGenerateRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanListRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.*;
 import com.lisi.fitness.fitness_platform2.entity.PO.DietPlanPO;
 import com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO;
@@ -832,6 +833,110 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
 
         log.info("管理员分页查询健身计划完成：total={}, pages={}",
                 responsePage.getTotal(), responsePage.getPages());
+
+        return responsePage;
+    }
+    /**
+     * 用户分页查询自己的健身计划列表
+     * @param userId 用户 ID
+     * @param request 查询参数
+     * @return 分页结果
+     */
+    @Override
+    public Page<FitnessPlanListResponse.FitnessPlanItemResponse> pageUserPlans(Long userId, FitnessPlanListRequest request) {
+        log.info("=== 用户分页查询自己的健身计划列表 ===");
+        log.info("userId: {}, 查询参数：current={}, pageSize={}, planType={}, status={}",
+                userId, request.getCurrent(), request.getPageSize(),
+                request.getPlanType(), request.getStatus());
+
+        if (userId == null) {
+            throw new IllegalArgumentException("用户 ID 不能为空");
+        }
+
+        // 1. 构建分页对象
+        Integer current = (request.getCurrent() == null) ? 1 : request.getCurrent();
+        Integer pageSize = (request.getPageSize() == null) ? 10 : request.getPageSize();
+        Page<FitnessPlanPO> page = new Page<>(current, pageSize);
+
+        // 2. 构建动态查询条件
+        QueryWrapper<FitnessPlanPO> queryWrapper = new QueryWrapper<>();
+
+        // 必须匹配当前用户 ID
+        queryWrapper.eq("user_id", userId);
+
+        // 计划类型精确查询（可选）
+        if (request.getPlanType() != null && !request.getPlanType().trim().isEmpty()) {
+            queryWrapper.eq("plan_type", request.getPlanType());
+        }
+
+        // 计划状态精确查询（可选）
+        if (request.getStatus() != null && !request.getStatus().trim().isEmpty()) {
+            queryWrapper.eq("status", request.getStatus());
+        }
+
+        // 只查询未删除的计划
+        queryWrapper.eq("is_deleted", 0);
+
+        // 按计划顺序升序排列（用户内计划顺序）
+        queryWrapper.orderByAsc("plan_order");
+
+        // 3. 执行分页查询
+        Page<FitnessPlanPO> poPage = this.page(page, queryWrapper);
+
+        log.info("分页查询结果：总记录数={}, 总页数={}", poPage.getTotal(), poPage.getPages());
+
+        // 4. 批量将 PO 转换为响应 DTO
+        IPage<FitnessPlanListResponse.FitnessPlanItemResponse> iPageResult = poPage.convert(po -> {
+            FitnessPlanListResponse.FitnessPlanItemResponse response = FitnessPlanListResponse.FitnessPlanItemResponse.builder()
+                    .planId(po.getPlanId())
+                    .planOrder(po.getPlanOrder())
+                    .planType(po.getPlanType())
+                    .status(po.getStatus())
+                    .checkInTimes(po.getCheckInTimes())
+                    .startTime(po.getStartTime())
+                    .endTime(po.getEndTime())
+                    .createTime(po.getCreateTime())
+                    .updateTime(po.getUpdateTime())
+                    .build();
+
+            // 5. 统计关联的健身动作数量
+            if (po.getExerciseActionIds() != null && !po.getExerciseActionIds().trim().isEmpty()) {
+                List<Long> actionIds = Arrays.stream(po.getExerciseActionIds().split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty() && !"null".equals(s))
+                        .map(Long::valueOf)
+                        .collect(Collectors.toList());
+                response.setExerciseActionCount(actionIds.size());
+            } else {
+                response.setExerciseActionCount(0);
+            }
+
+            // 6. 统计关联的饮食计划数量
+            if (po.getDietPlanIds() != null && !po.getDietPlanIds().trim().isEmpty()) {
+                List<Long> dietIds = Arrays.stream(po.getDietPlanIds().split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty() && !"null".equals(s))
+                        .map(Long::valueOf)
+                        .collect(Collectors.toList());
+                response.setDietPlanCount(dietIds.size());
+            } else {
+                response.setDietPlanCount(0);
+            }
+
+            return response;
+        });
+
+        // 7. 将 IPage 转换为 Page 返回
+        Page<FitnessPlanListResponse.FitnessPlanItemResponse> responsePage = new Page<>(
+                iPageResult.getCurrent(),
+                iPageResult.getSize(),
+                iPageResult.getTotal()
+        );
+        responsePage.setRecords(iPageResult.getRecords());
+        responsePage.setPages(iPageResult.getPages());
+
+        log.info("用户查询健身计划列表完成：userId={}, total={}, pages={}",
+                userId, responsePage.getTotal(), responsePage.getPages());
 
         return responsePage;
     }
