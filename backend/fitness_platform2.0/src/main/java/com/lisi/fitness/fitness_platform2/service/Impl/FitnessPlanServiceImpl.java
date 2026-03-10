@@ -370,12 +370,16 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
                 // 关键修复：复制一份，清除 dietId，避免主键冲突
                 DietPlanPO template = plans.get(0);
                 DietPlanPO newPlan = new DietPlanPO();
+                // 显式设置业务字段
                 newPlan.setDietName(template.getDietName());
                 newPlan.setMaterials(template.getMaterials());
                 newPlan.setCalorieKcal(template.getCalorieKcal());
                 newPlan.setMealType(template.getMealType());
                 newPlan.setIsDeleted(0);
                 // 不设置 dietId，让数据库自动生成
+                log.info("复制饮食计划模板：dietId={}, dietName={}, mealType={}",
+                        template.getDietId(), template.getDietName(), template.getMealType());
+
                 dietPlans.add(newPlan);
             } else {
                 // 如果没有匹配的，创建一个默认方案
