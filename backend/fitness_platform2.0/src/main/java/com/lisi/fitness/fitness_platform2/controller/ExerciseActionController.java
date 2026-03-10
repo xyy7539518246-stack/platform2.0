@@ -1,21 +1,24 @@
 package com.lisi.fitness.fitness_platform2.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.ExerciseActionCreateRequest;
-import com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.ExerciseActionUpdateRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.ExerciseActionDetailResponse;
+import com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO;
 import com.lisi.fitness.fitness_platform2.mapper.ExerciseActionMapper;
 import com.lisi.fitness.fitness_platform2.service.ExerciseActionService;
+import com.lisi.fitness.fitness_platform2.util.AuthUtil;
 import com.lisi.fitness.fitness_platform2.util.Result;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -24,9 +27,15 @@ import java.util.stream.Collectors;
  * 提供健身动作的增删改查功能
  * 所有接口路径：/exercise-action/*
  *
+ * 安全说明：
+ * - 所有接口都需要 JWT 认证
+ * - 新增、修改、删除操作需要管理员权限
+ * - 查询接口对所有已登录用户开放
+ *
  * @author Fitness Platform Team
  * @version 1.0
  */
+@Slf4j
 @RestController
 @RequestMapping("/exercise-action")
 public class ExerciseActionController {
@@ -37,15 +46,39 @@ public class ExerciseActionController {
     @Autowired
     private ExerciseActionMapper exerciseActionMapper;
 
+    @Autowired
+    private AuthUtil authUtil;
+
     /**
      * 新增健身动作
      * 将请求参数复制到实体对象并保存到数据库
      *
+     * 请求方式：POST
+     * 请求 URL：/exercise-action
+     * 请求头：Content-Type: application/json, Authorization: Bearer {token}
+     *
+     * 请求体示例：
+     * {
+     *     "name": "哑铃卧推",
+     *     "targetMuscle": "胸大肌",
+     *     "difficulty": "中级",
+     *     "secondaryMuscle": "肱三头肌",
+     *     "equipment": "哑铃",
+     *     "description": "平躺在卧推凳上，双手持哑铃，缓慢下放至胸部位置后推起"
+     * }
+     *
      * @param request 创建请求参数（包含动作名称、难度等级、目标肌群）
+     * @param httpRequest HTTP 请求对象（用于获取认证信息）
      * @return 操作结果（true-成功，false-失败）
      */
     @PostMapping
-    public Result<Boolean> create(@RequestBody @Validated ExerciseActionCreateRequest request) {
+    public Result<Boolean> create(@RequestBody @Validated ExerciseActionCreateRequest request, HttpServletRequest httpRequest) {
+        // 【权限验证】检查是否为管理员
+        String errorMessage = authUtil.validateAdminPermission(httpRequest);
+        if (errorMessage != null) {
+            return Result.fail(errorMessage);
+        }
+
         // 创建新的动作实体
         ExerciseActionPO po = new ExerciseActionPO();
         // 将请求参数复制到实体对象
@@ -84,11 +117,29 @@ public class ExerciseActionController {
      * 修改健身动作信息
      * 根据 ID 更新已有的健身动作
      *
+     * 请求方式：PUT
+     * 请求 URL：/exercise-action
+     * 请求头：Authorization: Bearer {token}
+     *
+     * 请求体示例：
+     * {
+     *     "actionId": 1,
+     *     "name": "哑铃卧推（已修改）",
+     *     "difficulty": "高级"
+     * }
+     *
      * @param request 更新请求参数（包含动作 ID 及需要更新的字段）
+     * @param httpRequest HTTP 请求对象（用于获取认证信息）
      * @return 操作结果（true-成功，false-失败）
      */
     @PutMapping
-    public Result<Boolean> update(@RequestBody @Validated ExerciseActionUpdateRequest request) {
+    public Result<Boolean> update(@RequestBody @Validated ExerciseActionUpdateRequest request, HttpServletRequest httpRequest) {
+        // 【权限验证】检查是否为管理员
+        String errorMessage = authUtil.validateAdminPermission(httpRequest);
+        if (errorMessage != null) {
+            return Result.fail(errorMessage);
+        }
+
         // 创建动作实体用于更新
         ExerciseActionPO po = new ExerciseActionPO();
         // 将请求参数复制到实体对象
@@ -123,6 +174,10 @@ public class ExerciseActionController {
     /**
      * 分页查询健身动作列表（替换原有无分页 list 接口）
      * 路径：/exercise-action/list
+     *
+     * 请求方式：GET
+     * 请求 URL：/exercise-action/list?pageNum=1&pageSize=10&name=哑铃&targetMuscle=胸大肌
+     * 请求头：Authorization: Bearer {token}
      *
      * @param pageNum 页码（默认第 1 页）
      * @param pageSize 每页条数（默认 10 条）
@@ -175,6 +230,10 @@ public class ExerciseActionController {
     /**
      * 根据目标肌群查询健身动作
      *
+     * 请求方式：GET
+     * 请求 URL：/exercise-action/by-muscle?targetMuscle=胸大肌
+     * 请求头：Authorization: Bearer {token}
+     *
      * @param targetMuscle 目标肌群名称
      * @return 符合条件的健身动作列表
      */
@@ -196,6 +255,11 @@ public class ExerciseActionController {
     /**
      * 根据 ID 查询健身动作详情
      * 注意：使用正则表达式 {id:\\d+} 限制只匹配数字，避免与其他路径（如/list）冲突
+     *
+     * 请求方式：GET
+     * 请求 URL：/exercise-action/{id}
+     * 例如：/exercise-action/1
+     * 请求头：Authorization: Bearer {token}
      *
      * @param id 动作 ID（必须为数字）
      * @return 动作详情响应对象
@@ -229,11 +293,23 @@ public class ExerciseActionController {
      * =====================================================================
      * 注意：使用正则表达式 {id:\\d+} 限制只匹配数字，避免与其他路径冲突
      *
+     * 请求方式：DELETE
+     * 请求 URL：/exercise-action/{id}
+     * 例如：/exercise-action/1
+     * 请求头：Authorization: Bearer {token}
+     *
      * @param id 动作 ID（必须为数字）
+     * @param httpRequest HTTP 请求对象（用于获取认证信息）
      * @return 操作结果（true-成功，false-失败）
      */
     @DeleteMapping("/{id:\\d+}")
-    public Result<Boolean> delete(@PathVariable Long id) {
+    public Result<Boolean> delete(@PathVariable Long id, HttpServletRequest httpRequest) {
+        // 【权限验证】检查是否为管理员
+        String errorMessage = authUtil.validateAdminPermission(httpRequest);
+        if (errorMessage != null) {
+            return Result.fail(errorMessage);
+        }
+
         // 调用服务层删除（逻辑删除，实际执行 UPDATE 修改 is_deleted 字段）
         // 物理删除：DELETE FROM exercise_action WHERE action_id = ?
         // 逻辑删除：UPDATE exercise_action SET is_deleted = 1 WHERE action_id = ?
