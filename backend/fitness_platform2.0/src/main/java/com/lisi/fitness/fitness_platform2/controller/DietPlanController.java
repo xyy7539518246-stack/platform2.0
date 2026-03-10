@@ -8,6 +8,7 @@ import com.lisi.fitness.fitness_platform2.entity.DTO.request.DietPlanUpdateReque
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.DietPlanDetailResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.DietPlanPO;
 import com.lisi.fitness.fitness_platform2.service.DietPlanService;
+import com.lisi.fitness.fitness_platform2.util.AuthUtil;
 import com.lisi.fitness.fitness_platform2.util.Result;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Controller;
@@ -16,12 +17,18 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletRequest;
 
 /**
  * 饮食计划控制器
  * 处理饮食计划的增删改查请求
  *
  * 注意：在 QueryWrapper 中使用数据库字段名（下划线命名），而不是实体类属性名（驼峰命名）
+ *
+ * 安全说明：
+ * - 所有接口都需要 JWT 认证
+ * - 新增、修改、删除操作需要管理员权限
+ * - 查询接口对所有已登录用户开放
  */
 @Controller
 @RequestMapping("/diet-plan")
@@ -31,12 +38,15 @@ public class DietPlanController {
     @Resource
     private DietPlanService dietPlanService;
 
+    @Resource
+    private AuthUtil authUtil;
+
     /**
      * 新增饮食计划
      * 将前端传递的创建参数复制到实体对象并保存到数据库
      * 请求方式：POST
      * 请求 URL：/diet-plan
-     * 请求头：Content-Type: application/json
+     * 请求头：Content-Type: application/json, Authorization: Bearer {token}
      *
      * 请求体示例：
      * {
@@ -53,12 +63,20 @@ public class DietPlanController {
      *                calorieKcal - 可选，热量值（千卡）
      *                fitnessPlanId - 可选，关联健身计划 ID
      *                mealType - 可选，餐型（早餐/午餐/晚餐/加餐）
+     * @param httpRequest HTTP 请求对象（用于获取认证信息）
      * @return 操作结果（true-成功，false-失败）
      *         成功返回：{"code": 200, "message": "success", "data": true}
      *         失败返回：{"code": 500, "message": "错误信息", "data": null}
+     *         未授权返回：{"code": 500, "message": "权限不足，只有管理员才能执行此操作", "data": null}
      */
     @PostMapping
-    public Result<Boolean> create(@RequestBody @Validated DietPlanCreateRequest request) {
+    public Result<Boolean> create(@RequestBody @Validated DietPlanCreateRequest request, HttpServletRequest httpRequest) {
+        // 【权限验证】检查是否为管理员
+        String errorMessage = authUtil.validateAdminPermission(httpRequest);
+        if (errorMessage != null) {
+            return Result.fail(errorMessage);
+        }
+
         // 创建新的饮食计划实体对象
         DietPlanPO po = new DietPlanPO();
 
@@ -79,6 +97,7 @@ public class DietPlanController {
      *
      * 请求方式：PUT
      * 请求 URL：/diet-plan
+     * 请求头：Authorization: Bearer {token}
      *
      * 请求体示例：
      * {
@@ -90,10 +109,17 @@ public class DietPlanController {
      * @param request 更新请求参数（包含计划 ID 及需要更新的字段）
      *                dietId - 必填，要更新的饮食计划 ID
      *                其他字段 - 可选，需要更新的字段
+     * @param httpRequest HTTP 请求对象（用于获取认证信息）
      * @return 操作结果（true-成功，false-失败）
      */
     @PutMapping
-    public Result<Boolean> update(@RequestBody @Validated DietPlanUpdateRequest request) {
+    public Result<Boolean> update(@RequestBody @Validated DietPlanUpdateRequest request, HttpServletRequest httpRequest) {
+        // 【权限验证】检查是否为管理员
+        String errorMessage = authUtil.validateAdminPermission(httpRequest);
+        if (errorMessage != null) {
+            return Result.fail(errorMessage);
+        }
+
         // 创建用于更新的饮食计划实体
         DietPlanPO po = new DietPlanPO();
 
@@ -113,6 +139,7 @@ public class DietPlanController {
      * 请求方式：GET
      * 请求 URL：/diet-plan/{id}
      * 例如：/diet-plan/1
+     * 请求头：Authorization: Bearer {token}
      *
      * @param id 饮食计划 ID（路径参数）
      * @return 饮食计划详情响应对象
@@ -142,6 +169,7 @@ public class DietPlanController {
      *
      * 请求方式：GET
      * 请求 URL：/diet-plan/page?pageNum=1&pageSize=10&dietName=早餐&mealType=早餐&fitnessPlanId=1
+     * 请求头：Authorization: Bearer {token}
      *
      * 参数说明：
      *   pageNum - 页码，默认第 1 页
@@ -150,7 +178,7 @@ public class DietPlanController {
      *   mealType - 可选，餐型精确查询
      *   fitnessPlanId - 可选，健身计划 ID 精确查询
      *
-     * @param pageNum  页码，默认值为 1
+     * @param pageNum 页码，默认值为 1
      * @param pageSize 每页条数，默认值为 10
      * @param dietName 计划名称（可选，支持模糊查询）
      * @param mealType 餐型（可选，精确匹配）
@@ -220,17 +248,25 @@ public class DietPlanController {
      * 请求方式：DELETE
      * 请求 URL：/diet-plan/{id}
      * 例如：/diet-plan/1
+     * 请求头：Authorization: Bearer {token}
      *
      * 安全性说明：
      * - 使用逻辑删除而非物理删除，数据仍保留在数据库中
-     * - 建议在生产环境中添加权限验证
+     * - 需要管理员权限才能执行删除操作
      * - 建议记录操作日志
      *
      * @param id 饮食计划 ID
+     * @param httpRequest HTTP 请求对象（用于获取认证信息）
      * @return 操作结果（true-成功，false-失败）
      */
     @DeleteMapping("/{id}")
-    public Result<Boolean> delete(@PathVariable Long id) {
+    public Result<Boolean> delete(@PathVariable Long id, HttpServletRequest httpRequest) {
+        // 【权限验证】检查是否为管理员
+        String errorMessage = authUtil.validateAdminPermission(httpRequest);
+        if (errorMessage != null) {
+            return Result.fail(errorMessage);
+        }
+
         // 调用业务逻辑层的 removeById 方法
         // 由于配置了逻辑删除，实际执行的是：
         // UPDATE diet_plan SET is_deleted = 1 WHERE diet_id = ?
