@@ -10,6 +10,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 用户登录响应 DTO（敏感信息已脱敏）
@@ -94,6 +95,11 @@ public class UserLoginResponse {
      * 过期时间
      */
     private LocalDateTime expirationTime;
+
+    /**
+     * 用户的健身计划列表（按 planOrder 排序）
+     */
+    private List<FitnessPlanSummaryResponse> fitnessPlans;
 
     /**
      * 脱敏手机号：138****1234

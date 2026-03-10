@@ -3,8 +3,11 @@ package com.lisi.fitness.fitness_platform2.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserPageRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanSummaryResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
+
+import java.util.List;
 
 /**
  * 用户服务接口
@@ -28,4 +31,10 @@ public interface UserService extends IService<UserPO> {
      * @return 分页结果
      */
     Page<UserPO> pageUsers(UserPageRequest request);
+    /**
+     * 查询用户的健身计划列表（按 planOrder 排序）
+     * @param userId 用户 ID
+     * @return 健身计划摘要列表
+     */
+    List<FitnessPlanSummaryResponse> getUserFitnessPlans(Long userId);
 }

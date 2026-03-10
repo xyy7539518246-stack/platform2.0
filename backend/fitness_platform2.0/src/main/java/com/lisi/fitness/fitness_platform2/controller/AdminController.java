@@ -1,12 +1,17 @@
 package com.lisi.fitness.fitness_platform2.controller;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lisi.fitness.fitness_platform2.constant.enums.RoleEnum;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.AdminAddRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.AdminFitnessPlanPageRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserPageRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.AdminFitnessPlanItemResponse;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.AdminFitnessPlanPageResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserPageResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
+import com.lisi.fitness.fitness_platform2.service.FitnessPlanService;
 import com.lisi.fitness.fitness_platform2.service.UserService;
 import com.lisi.fitness.fitness_platform2.util.AuthUtil;
 import com.lisi.fitness.fitness_platform2.util.Result;
@@ -31,6 +36,9 @@ public class AdminController {
 
     @Autowired
     private AuthUtil authUtil;
+
+    @Autowired
+    private FitnessPlanService fitnessPlanService;
 
     /**
      * 管理员添加其他管理员
@@ -87,6 +95,52 @@ public class AdminController {
             return Result.success(response);
         } catch (Exception e) {
             log.error("分页查询用户列表失败", e);
+            return Result.fail("查询失败：" + e.getMessage());
+        }
+    }
+    /**
+     * 分页查询所有用户健身计划
+     * 支持分页筛选，JWT 过滤器校验令牌有效性及 role=admin 权限
+     * 仅查询不可修改/创建
+     */
+    @GetMapping("/fitnessplan/list")
+    public Result<AdminFitnessPlanPageResponse> listFitnessPlans(
+            HttpServletRequest request,
+            AdminFitnessPlanPageRequest pageRequest) {
+
+        log.info("=== 收到管理员分页查询健身计划列表请求 ===");
+        log.info("current: {}, pageSize: {}", pageRequest.getCurrent(), pageRequest.getPageSize());
+        log.info("planType: {}, status: {}, userId: {}, username: {}",
+                pageRequest.getPlanType(), pageRequest.getStatus(),
+                pageRequest.getUserId(), pageRequest.getUsername());
+
+        // 1. 验证管理员权限
+        String errorMessage = authUtil.validateAdminPermission(request);
+        if (errorMessage != null) {
+            log.warn("管理员权限验证失败：{}", errorMessage);
+            return Result.fail(errorMessage);
+        }
+
+        try {
+            // 2. 调用业务逻辑进行分页查询
+            Page<AdminFitnessPlanItemResponse> planPage = fitnessPlanService.pageAllPlans(pageRequest);
+
+            // 3. 构建分页响应
+            AdminFitnessPlanPageResponse response = AdminFitnessPlanPageResponse.builder()
+                    .total(planPage.getTotal())
+                    .pages(planPage.getPages())
+                    .current((int) planPage.getCurrent())
+                    .pageSize((int) planPage.getSize())
+                    .records(planPage.getRecords())
+                    .build();
+
+            log.info("管理员查询健身计划列表成功：total={}, pages={}, records={}",
+                    response.getTotal(), response.getPages(), response.getRecords().size());
+
+            return Result.success(response);
+
+        } catch (Exception e) {
+            log.error("管理员查询健身计划列表失败", e);
             return Result.fail("查询失败：" + e.getMessage());
         }
     }
