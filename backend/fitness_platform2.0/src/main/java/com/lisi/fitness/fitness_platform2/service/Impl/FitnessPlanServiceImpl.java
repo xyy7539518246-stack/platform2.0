@@ -207,10 +207,14 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
 
         // 如果没有筛选到动作，使用默认动作
         if (actions.isEmpty()) {
-            actions = exerciseActionService.list(new QueryWrapper<ExerciseActionPO>()
-                    .eq("status", 1)
-                    .orderByAsc("action_id")
-                    .last("LIMIT 10"));
+            // 使用分页查询替代 last("LIMIT 10")，避免 SQL 注入风险
+            Page<ExerciseActionPO> page = new Page<>(1, 10);
+            QueryWrapper<ExerciseActionPO> defaultQueryWrapper = new QueryWrapper<>();
+            defaultQueryWrapper.eq("status", 1)
+                    .orderByAsc("action_id");
+
+            IPage<ExerciseActionPO> resultPage = exerciseActionService.page(page, defaultQueryWrapper);
+            actions = resultPage.getRecords();
         }
 
         // 3. 限制动作数量（每个训练日 5-8 个动作）
@@ -355,11 +359,13 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
                     .between("calorie_kcal",
                             BigDecimal.valueOf(targetMealCalories - 50),
                             BigDecimal.valueOf(targetMealCalories + 50))
-                    .orderByAsc("diet_id")
-                    .last("LIMIT 1");
+                    .orderByAsc("diet_id");
 
-            List<DietPlanPO> plans = dietPlanService.list(queryWrapper);
+            // 使用分页查询替代 last("LIMIT 1")，避免 SQL 注入风险
+            Page<DietPlanPO> page = new Page<>(1, 1);
+            IPage<DietPlanPO> resultPage = dietPlanService.page(page, queryWrapper);
 
+            List<DietPlanPO> plans = resultPage.getRecords();
             if (!plans.isEmpty()) {
                 // 关键修复：复制一份，清除 dietId，避免主键冲突
                 DietPlanPO template = plans.get(0);
