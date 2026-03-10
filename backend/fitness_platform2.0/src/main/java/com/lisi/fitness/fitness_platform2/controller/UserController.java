@@ -1,6 +1,7 @@
 package com.lisi.fitness.fitness_platform2.controller;
 
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.*;
+//import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanSummaryResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.service.UserService;
@@ -14,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import javax.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.Date;
+//import java.util.List;
 
 /**
  * 用户控制器
@@ -121,6 +123,9 @@ public class UserController {
         }
 
         UserPO user = userService.getUserById(userId);
+//        // 查询用户的健身计划列表
+//        List<FitnessPlanSummaryResponse> fitnessPlans = userService.getUserFitnessPlans(userId);
+
 
         UserLoginResponse response = UserLoginResponse.builder()
                 .userId(user.getUserId())
