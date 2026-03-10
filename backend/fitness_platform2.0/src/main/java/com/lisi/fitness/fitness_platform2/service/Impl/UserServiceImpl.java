@@ -530,6 +530,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
                                 .collect(Collectors.toList());
                         response.setExerciseActionIds(actionIds);
 
+                    // 解析 exercise_action_reps 字符串为 Integer 列表（新增）
                         List<Integer> repsList;
                         if (plan.getExerciseActionReps() != null && !plan.getExerciseActionReps().trim().isEmpty()) {
                             repsList = Arrays.stream(plan.getExerciseActionReps().split(","))
@@ -537,25 +538,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
                                     .filter(s -> !s.isEmpty() && !"null".equals(s))
                                     .map(Integer::valueOf)
                                     .collect(Collectors.toList());
-                    } else {
+                        } else {
                             repsList = new ArrayList<>();
-                    }
+                        }
 
-                    // 解析 exercise_action_reps 字符串为 Integer 列表（新增）
-                    if (plan.getExerciseActionReps() != null && !plan.getExerciseActionReps().trim().isEmpty()) {
-                        List<Integer> reps = Arrays.stream(plan.getExerciseActionReps().split(","))
-                                .map(String::trim)
-                                .filter(s -> !s.isEmpty() && !"null".equals(s))
-                                .map(Integer::valueOf)
-                                .collect(Collectors.toList());
-                        response.setExerciseActionReps(reps);
-                    } else {
-                        response.setExerciseActionReps(new ArrayList<>());
-                    }
+                        response.setExerciseActionReps(repsList);
 
-                    response.setExerciseActionReps(repsList);
-
-                    List<FitnessPlanSummaryResponse.ExerciseActionWithReps> actionsWithReps = new ArrayList<>();
+                        List<FitnessPlanSummaryResponse.ExerciseActionWithReps> actionsWithReps = new ArrayList<>();
                         for (int i = 0; i < actionIds.size(); i++) {
                             try {
                                 Long actionId = actionIds.get(i);
