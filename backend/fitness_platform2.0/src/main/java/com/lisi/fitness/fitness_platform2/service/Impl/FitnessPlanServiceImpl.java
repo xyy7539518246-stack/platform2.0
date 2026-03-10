@@ -414,6 +414,8 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
      */
     private FitnessPlanPO saveFitnessPlan(Long userId, FitnessPlanGenerateRequest request, TrainingPlan trainingPlan, List<DietPlanPO> dietPlans) {
         // 获取用户下一个计划顺序号
+        // 注意：高并发场景下可能存在 planOrder 重复风险
+        // 改进方案：添加数据库唯一索引 + 重试机制，或使用 Redis 原子递增
         QueryWrapper<FitnessPlanPO> countQuery = new QueryWrapper<>();
         countQuery.eq("user_id", userId)
                 .eq("is_deleted", 0);
