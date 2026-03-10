@@ -132,4 +132,13 @@ public class FitnessPlanPO implements Serializable {
      */
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updateTime;
+
+    /**
+     * 乐观锁版本号
+     * 用于实现乐观锁更新机制，防止并发更新冲突
+     * 每次更新时版本号自动 +1
+     * 对应数据库字段：version
+     */
+    @Version
+    private Integer version;
 }
