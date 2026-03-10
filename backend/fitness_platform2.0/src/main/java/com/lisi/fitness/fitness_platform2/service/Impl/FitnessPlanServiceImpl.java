@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -976,28 +977,15 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
         }
 
         // 5. 检查今天是否已打卡
-        LocalDateTime todayStart = now.toLocalDate().atStartOfDay();
-        LocalDateTime tomorrowStart = todayStart.plusDays(1);
-
-        QueryWrapper<FitnessPlanPO> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("plan_id", planId)
-                .ge("create_time", todayStart)
-                .lt("create_time", tomorrowStart);
-
-        // 通过 check_in_times 判断今天是否已打卡
-        // 如果今天的打卡次数大于 0，说明已经打卡
-        if (plan.getCheckInTimes() != null && plan.getCheckInTimes() > 0) {
-            // 检查是否是今天第一次打卡后再次打卡
-            // 这里需要判断上次打卡时间，简化处理：如果 plan 的 updateTime 在今天，且 checkInTimes > 0
-            if (plan.getUpdateTime() != null &&
-                    plan.getUpdateTime().isAfter(todayStart) &&
-                    plan.getUpdateTime().isBefore(tomorrowStart)) {
-                throw new IllegalArgumentException("今天已经打卡过了，明天再来吧");
-            }
+        LocalDate today = now.toLocalDate();
+        if (plan.getLastCheckinDate() != null && plan.getLastCheckinDate().equals(today)) {
+            log.warn("用户 {} 今天已经为计划 {} 打过卡了", userId, planId);
+            throw new IllegalArgumentException("今天已经打卡过了，明天再来吧");
         }
 
         // 6. 执行打卡：增加打卡次数
         plan.setCheckInTimes(plan.getCheckInTimes() != null ? plan.getCheckInTimes() + 1 : 1);
+        plan.setLastCheckinDate(today);
         plan.setUpdateTime(now);
 
         // 7. 判断是否需要更新计划状态为已完成

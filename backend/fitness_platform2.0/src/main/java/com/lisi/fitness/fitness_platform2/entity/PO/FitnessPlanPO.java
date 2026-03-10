@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.*;
 import com.lisi.fitness.fitness_platform2.constant.enums.PlanStatusEnum;
 import lombok.Data;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -76,6 +77,13 @@ public class FitnessPlanPO implements Serializable {
      * 对应数据库字段：check_in_times
      */
     private Integer checkInTimes;
+
+    /**
+     * 最后打卡日期
+     * 记录用户最后一次打卡的日期，用于判断当天是否已打卡
+     * 对应数据库字段：last_checkin_date
+     */
+    private LocalDate lastCheckinDate;
 
     /**
      * 关联健身动作 ID 列表
