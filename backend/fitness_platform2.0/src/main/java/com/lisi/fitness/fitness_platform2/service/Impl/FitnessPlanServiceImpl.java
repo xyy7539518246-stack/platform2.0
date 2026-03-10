@@ -673,16 +673,18 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
 
             // 7. 查询饮食计划详情
             List<DietPlanDetailResponse> dietPlans = new ArrayList<>();
-            for (Long dietId : dietIds) {
-                try {
-                    DietPlanPO dietPlan = dietPlanService.getById(dietId);
+            if (!dietIds.isEmpty()) {
+                List<DietPlanPO> dietPlansPO = dietPlanService.listByIds(dietIds);
+                Map<Long, DietPlanPO> dietPlanMap = dietPlansPO.stream()
+                        .collect(Collectors.toMap(DietPlanPO::getDietId, po -> po));
+
+                for (Long dietId : dietIds) {
+                    DietPlanPO dietPlan = dietPlanMap.get(dietId);
                     if (dietPlan != null) {
                         DietPlanDetailResponse dietPlanResponse = new DietPlanDetailResponse();
                         BeanUtils.copyProperties(dietPlan, dietPlanResponse);
                         dietPlans.add(dietPlanResponse);
                     }
-                } catch (Exception e) {
-                    log.warn("查询饮食计划详情失败，dietId: {}", dietId, e);
                 }
             }
             response.setDietPlans(dietPlans);
