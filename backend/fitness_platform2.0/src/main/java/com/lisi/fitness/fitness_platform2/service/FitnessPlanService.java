@@ -53,4 +53,12 @@ public interface FitnessPlanService extends IService<FitnessPlanPO> {
      * @return 分页结果
      */
     Page<FitnessPlanListResponse.FitnessPlanItemResponse> pageUserPlans(Long userId, FitnessPlanListRequest request);
+
+    /**
+     * 用户健身计划打卡
+     * @param userId 当前用户 ID
+     * @param planId 计划 ID
+     * @return 打卡结果（true-成功，false-失败）
+     */
+    boolean checkIn(Long userId, Long planId);
 }

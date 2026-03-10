@@ -940,6 +940,81 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
 
         return responsePage;
     }
+
+    /**
+     * 用户健身计划打卡
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean checkIn(Long userId, Long planId) {
+        log.info("=== 开始为用户 {} 健身计划 {} 打卡 ===", userId, planId);
+
+        // 1. 查询健身计划
+        FitnessPlanPO plan = getById(planId);
+        if (plan == null) {
+            throw new IllegalArgumentException("健身计划不存在");
+        }
+
+        // 2. 验证计划归属
+        if (!plan.getUserId().equals(userId)) {
+            throw new IllegalArgumentException("无权操作他人的健身计划");
+        }
+
+        // 3. 验证计划状态
+        if (plan.getStatus() != PlanStatusEnum.ON_GOING) {
+            throw new IllegalArgumentException("只有进行中的计划才能打卡");
+        }
+
+        // 4. 检查是否超时（超过计划结束时间）
+        LocalDateTime now = LocalDateTime.now();
+        if (plan.getEndTime() != null && now.isAfter(plan.getEndTime())) {
+            throw new IllegalArgumentException("计划已超时，无法打卡");
+        }
+
+        // 5. 检查今天是否已打卡
+        LocalDateTime todayStart = now.toLocalDate().atStartOfDay();
+        LocalDateTime tomorrowStart = todayStart.plusDays(1);
+
+        QueryWrapper<FitnessPlanPO> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("plan_id", planId)
+                .ge("create_time", todayStart)
+                .lt("create_time", tomorrowStart);
+
+        // 通过 check_in_times 判断今天是否已打卡
+        // 如果今天的打卡次数大于 0，说明已经打卡
+        if (plan.getCheckInTimes() != null && plan.getCheckInTimes() > 0) {
+            // 检查是否是今天第一次打卡后再次打卡
+            // 这里需要判断上次打卡时间，简化处理：如果 plan 的 updateTime 在今天，且 checkInTimes > 0
+            if (plan.getUpdateTime() != null &&
+                    plan.getUpdateTime().isAfter(todayStart) &&
+                    plan.getUpdateTime().isBefore(tomorrowStart)) {
+                throw new IllegalArgumentException("今天已经打卡过了，明天再来吧");
+            }
+        }
+
+        // 6. 执行打卡：增加打卡次数
+        plan.setCheckInTimes(plan.getCheckInTimes() != null ? plan.getCheckInTimes() + 1 : 1);
+        plan.setUpdateTime(now);
+
+        // 7. 判断是否需要更新计划状态为已完成
+        // 如果计划有结束时间，且当前时间已经接近或到达结束时间，可以设置为 COMPLETED
+        // 这里根据业务需求，可以在打卡后检查是否应该标记为完成
+        if (plan.getEndTime() != null && now.isAfter(plan.getEndTime())) {
+            plan.setStatus(PlanStatusEnum.COMPLETED);
+            log.info("计划 {} 已完成，更新状态为 COMPLETED", planId);
+        }
+
+        boolean success = updateById(plan);
+
+        if (success) {
+            log.info("健身计划打卡成功：planId={}, userId={}, 当前打卡次数={}",
+                    planId, userId, plan.getCheckInTimes());
+        } else {
+            log.error("健身计划打卡失败：planId={}, userId={}", planId, userId);
+        }
+
+        return success;
+    }
     /**
      * 用户画像数据类
      */

@@ -7,14 +7,13 @@ import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanDetailR
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanGenerateResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanListResponse;
 import com.lisi.fitness.fitness_platform2.service.FitnessPlanService;
+import javax.servlet.http.HttpServletRequest;
 import com.lisi.fitness.fitness_platform2.util.AuthUtil;
 import com.lisi.fitness.fitness_platform2.util.Result;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-
-import javax.servlet.http.HttpServletRequest;
 
 /**
  * 健身计划控制器
@@ -133,6 +132,61 @@ public class FitnessPlanController {
         } catch (Exception e) {
             log.error("健身计划查询异常", e);
             return Result.fail("查询失败：" + e.getMessage());
+        }
+    }
+    /**
+     * 健身计划打卡
+     * 权限控制：
+     * - 仅用户本人可以打卡自己的计划
+     * - JWT 过滤器校验令牌有效性及 userId 匹配
+     * - 一天仅一次打卡，超时不可打卡
+     *
+     * @param request HTTP 请求
+     * @param planId 计划 ID
+     * @return 打卡结果
+     */
+    @PostMapping("/check-in/{planId}")
+    public Result<Boolean> checkIn(
+            HttpServletRequest request,
+            @PathVariable Long planId) {
+
+        log.info("=== 收到健身计划打卡请求 ===");
+        log.info("planId: {}", planId);
+
+        // 1. 验证用户是否已登录
+        Boolean authenticated = authUtil.isAuthenticated(request);
+        if (authenticated == null || !authenticated) {
+            log.warn("用户未认证，无法打卡");
+            return Result.fail("请先登录");
+        }
+
+        // 2. 获取当前用户 ID
+        Long currentUserId = authUtil.getCurrentUserId(request);
+        if (currentUserId == null) {
+            log.error("无法获取当前用户 ID");
+            return Result.fail("无法获取用户信息");
+        }
+
+        log.info("当前用户 ID: {}, 要打卡的计划 ID: {}", currentUserId, planId);
+
+        try {
+            // 3. 调用业务逻辑打卡
+            boolean success = fitnessPlanService.checkIn(currentUserId, planId);
+
+            if (success) {
+                log.info("健身计划打卡成功：planId={}, userId={}", planId, currentUserId);
+                return Result.success(true);
+            } else {
+                log.warn("健身计划打卡失败：planId={}, userId={}", planId, currentUserId);
+                return Result.fail("打卡失败");
+            }
+
+        } catch (IllegalArgumentException e) {
+            log.error("健身计划打卡失败：{}", e.getMessage());
+            return Result.fail(e.getMessage());
+        } catch (Exception e) {
+            log.error("健身计划打卡异常", e);
+            return Result.fail("打卡失败：" + e.getMessage());
         }
     }
     /**
