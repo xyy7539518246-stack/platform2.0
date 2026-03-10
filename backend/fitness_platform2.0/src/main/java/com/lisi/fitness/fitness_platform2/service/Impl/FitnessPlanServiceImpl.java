@@ -737,8 +737,19 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
 
         // 计划状态精确查询
         if (request.getStatus() != null && !request.getStatus().trim().isEmpty()) {
-            queryWrapper.eq("status", request.getStatus());
+            try {
+                // 将前端传入的字符串转换为 PlanStatusEnum 枚举
+                PlanStatusEnum statusEnum = PlanStatusEnum.fromValue(request.getStatus());
+                queryWrapper.eq("status", statusEnum);
+                log.info("状态参数转换成功：{} -> {}", request.getStatus(), statusEnum);
+            } catch (IllegalArgumentException e) {
+                log.warn("无效的状态参数：{}, 允许的值：ON_GOING, COMPLETED, CANCELED", request.getStatus());
+                // 返回空结果，避免非法值查询
+                Page<AdminFitnessPlanItemResponse> emptyPage = new Page<>(request.getCurrent(), request.getPageSize(), 0);
+                return emptyPage;
+            }
         }
+
 
         // 归属用户 ID 精确查询
         if (request.getUserId() != null) {
@@ -882,7 +893,16 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
 
         // 计划状态精确查询（可选）
         if (request.getStatus() != null && !request.getStatus().trim().isEmpty()) {
-            queryWrapper.eq("status", request.getStatus());
+            try {
+                PlanStatusEnum statusEnum = PlanStatusEnum.fromValue(request.getStatus());
+                queryWrapper.eq("status", statusEnum);
+                log.info("用户查询 - 状态参数转换成功：{} -> {}", request.getStatus(), statusEnum);
+            } catch (IllegalArgumentException e) {
+                log.warn("用户查询 - 无效的状态参数：{}", request.getStatus());
+                // 返回空结果
+                Page<FitnessPlanListResponse.FitnessPlanItemResponse> emptyPage = new Page<>(request.getCurrent(), request.getPageSize(), 0);
+                return emptyPage;
+            }
         }
 
         // 只查询未删除的计划
