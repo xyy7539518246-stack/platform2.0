@@ -175,12 +175,13 @@ const handleLogin = async () => {
     }
 
     ElMessage.success('登录成功！')
-    
+
+    // 等待存储操作完成
+    await new Promise(resolve => setTimeout(resolve, 100))
     // 根据角色跳转页面
     if (userData.role === 'ADMIN') {
-      ElMessage.info('欢迎管理员')
-      // router.push('/admin/dashboard') // 暂时注释，等待后台页面开发
-      router.push('/')
+      ElMessage.success('欢迎管理员')
+      router.push('/admin/dashboard')
     } else {
       router.push('/')
     }
