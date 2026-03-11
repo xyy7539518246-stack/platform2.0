@@ -37,4 +37,8 @@ public interface UserService extends IService<UserPO> {
      * @return 健身计划摘要列表
      */
     List<FitnessPlanSummaryResponse> getUserFitnessPlans(Long userId);
+    /**
+     * 发送验证码
+     */
+    boolean forgotPassword(String account, String newPassword);
 }
