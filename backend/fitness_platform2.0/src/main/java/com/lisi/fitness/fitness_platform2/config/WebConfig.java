@@ -32,7 +32,7 @@ public class WebConfig {
                 "/user/token/refresh",
                 "/fitnessplan/*",
                 "/admin/*",
-                "/dietpaln/*",
+                "/dietplan/*",
                 "/exerciseaction/*"
         );
 
