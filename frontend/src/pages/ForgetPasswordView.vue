@@ -77,7 +77,7 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import axios from '@/utils/request'
@@ -179,7 +179,6 @@ const handleResetPassword = async () => {
 }
 
 // 组件销毁时清理定时器
-import { onUnmounted } from 'vue'
 onUnmounted(() => {
   if (countdownTimer) {
     clearInterval(countdownTimer)
@@ -188,7 +187,81 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* ... existing code ... */
+/* 与登录页完全一致的容器样式 */
+.reset-password {
+  max-width: 420px;
+  margin: 3rem auto;
+  padding: 2.5rem;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  background: #fff;
+}
+
+.reset-password h2 {
+  text-align: center;
+  margin-bottom: 2rem;
+  color: #222;
+  font-size: 1.8rem;
+  font-weight: 600;
+}
+
+.form-item {
+  margin-bottom: 1.5rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.6rem;
+  color: #333;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.required {
+  color: #e74c3c;
+  font-size: 12px;
+  margin-left: 2px;
+}
+
+input {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+
+input:focus {
+  outline: none;
+  border-color: #646cff;
+  box-shadow: 0 0 0 3px rgba(100, 108, 255, 0.1);
+}
+
+input::placeholder {
+  color: #aaa;
+}
+
+.error-input {
+  border-color: #e74c3c !important;
+  background-color: #fef5f5;
+}
+
+.error-input:focus {
+  box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1) !important;
+}
+
+.error-tip {
+  color: #e74c3c;
+  font-size: 12px;
+  margin-top: 0.5rem;
+  display: block;
+  line-height: 1.4;
+}
+
+/* 验证码输入框与按钮布局 */
 .code-input-wrapper {
   display: flex;
   gap: 10px;
@@ -205,13 +278,16 @@ onUnmounted(() => {
   color: #646cff;
   border-radius: 6px;
   font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
   white-space: nowrap;
 }
 
 .send-code-btn:hover:not(:disabled) {
   background: #f0f0ff;
+  color: #535bf2;
+  border-color: #535bf2;
 }
 
 .send-code-btn:disabled {
@@ -219,5 +295,73 @@ onUnmounted(() => {
   border-color: #ccc;
   color: #999;
   cursor: not-allowed;
+}
+
+/* 找回密码按钮样式（与登录按钮一致） */
+.reset-btn {
+  width: 100%;
+  padding: 0.95rem;
+  background: linear-gradient(135deg, #646cff 0%, #535bf2 100%);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(100, 108, 255, 0.2);
+}
+
+.reset-btn:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+  box-shadow: none;
+  opacity: 0.7;
+}
+
+.reset-btn:not(:disabled):hover {
+  background: linear-gradient(135deg, #535bf2 0%, #454ae6 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(100, 108, 255, 0.3);
+}
+
+.reset-btn:not(:disabled):active {
+  transform: translateY(0);
+}
+
+/* 返回登录链接样式（与注册链接一致） */
+.login-link {
+  text-align: center;
+  margin-top: 2rem;
+  color: #666;
+  font-size: 14px;
+}
+
+.login-link a {
+  color: #646cff;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.login-link a:hover {
+  color: #535bf2;
+  text-decoration: underline;
+}
+
+/* 响应式优化（与登录页一致） */
+@media (max-width: 480px) {
+  .reset-password {
+    margin: 2rem 1rem;
+    padding: 2rem 1.5rem;
+  }
+  
+  .reset-password h2 {
+    font-size: 1.5rem;
+  }
+  
+  .code-input-wrapper {
+    flex-direction: column;
+  }
 }
 </style>
