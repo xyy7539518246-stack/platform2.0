@@ -6,14 +6,17 @@ import Home from '../pages/Home.vue'
 import LoginView from '../pages/LoginView.vue'
 import RegisterView from '../pages/RegisterView.vue'
 // 新增：静态导入忘记密码页面
+import ForgetPasswordView from '../pages/ForgetPasswordView.vue'
 import ResetPasswordView from '../pages/ResetPasswordView.vue'
-// 新增：静态导入个人中心页面（补充静态导入，也可保留动态导入，二选一，这里保持和你原有动态导入逻辑一致）
-// import ProfileView from '../pages/ProfileView.vue'
+// 新增：静态导入管理员控制台页面
+import AdminDashboard from '../pages/admin/AdminDashboard.vue'
+// 新增：静态导入用户首页
+import UserHome from '../pages/user/UserHome.vue'
 
 // 动态导入其他页面（懒加载，优化首屏加载速度）
 const CourseListView = () => import('../pages/CourseListView.vue')
 const CourseDetailView = () => import('../pages/CourseDetailView.vue')
-const ProfileView = () => import('../pages/ProfileView.vue') // 个人中心页面动态导入（原有已存在，保留）
+const ProfileView = () => import('../pages/ProfileView.vue') // 个人中心页面动态导入
 // 后续新增404页面（先占位，后面创建即可）
 const NotFoundView = () => import('../pages/error/NotFoundView.vue')
 
@@ -28,12 +31,17 @@ const routes = [
     path: '/login',
     name: 'loginPage',
     component: LoginView,
-    // 已登录用户访问登录页，自动跳首页
+    // 已登录用户访问登录页，自动跳对应首页
     beforeEnter: (to, from, next) => {
-      const token = localStorage.getItem('token')
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token')
       if (token) {
         ElMessage.info('您已登录，无需重复登录')
-        next('/')
+        const role = localStorage.getItem('role') || sessionStorage.getItem('role')
+        if (role === 'ADMIN') {
+          next('/admin/dashboard')
+        } else {
+          next('/user/home')
+        }
       } else {
         next()
       }
@@ -43,26 +51,52 @@ const routes = [
     path: '/register',
     name: 'registerPage',
     component: RegisterView,
-    // 已登录用户访问注册页，自动跳首页
+    // 已登录用户访问注册页，根据角色跳转
     beforeEnter: (to, from, next) => {
-      const token = localStorage.getItem('token')
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token')
       if (token) {
         ElMessage.info('您已登录，无需注册')
-        next('/')
+        const role = localStorage.getItem('role') || sessionStorage.getItem('role')
+        if (role === 'ADMIN') {
+          next('/admin/dashboard')
+        } else {
+          next('/user/home')
+        }
       } else {
         next()
       }
     }
   },
-  // 新增：忘记密码路由（需要登录才能访问）
+  // 忘记密码路由（无需登录）
+  {
+    path: '/forget-password',
+    name: 'forgetPasswordPage',
+    component: ForgetPasswordView,
+    // 已登录用户访问忘记密码，根据角色跳转
+    beforeEnter: (to, from, next) => {
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token')
+      if (token) {
+        ElMessage.info('您已登录，无需找回密码')
+        const role = localStorage.getItem('role') || sessionStorage.getItem('role')
+        if (role === 'ADMIN') {
+          next('/admin/dashboard')
+        } else {
+          next('/user/home')
+        }
+      } else {
+        next()
+      }
+    }
+  },
+  // 重置密码路由（需要登录才能访问）
   {
     path: '/user/reset-password',
     name: 'resetPasswordPage',
     component: ResetPasswordView,
     meta: { requiresAuth: true }, // 标记需要登录
-    // 已登录拦截不需要（重置密码本身需要登录状态）
     beforeEnter: (to, from, next) => {
-      const token = localStorage.getItem('token')
+      // 同时检查两个存储位置的token
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token')
       if (!token) {
         ElMessage.warning('请先登录后再重置密码')
         next('/login')
@@ -70,6 +104,21 @@ const routes = [
         next()
       }
     }
+  },
+
+  // 用户专属首页（需要登录）
+  {
+    path: '/user/home',
+    name: 'userHomePage',
+    component: UserHome,
+    meta: { requiresAuth: true }
+  },
+  // 管理员控制台路由（需要管理员权限）
+  {
+    path: '/admin/dashboard',
+    name: 'adminDashboard',
+    component: AdminDashboard,
+    meta: { requiresAuth: true, requiresAdmin: true }
   },
   {
     path: '/courses',
@@ -83,7 +132,7 @@ const routes = [
     // 路由参数校验：id必须是数字
     props: (route) => ({ id: Number(route.params.id) })
   },
-  // 个人中心页面路由（已按要求保留，仅确认配置完整性）
+  // 个人中心页面路由
   {
     path: '/profile',
     name: 'profilePage',
@@ -107,20 +156,46 @@ const router = createRouter({
   }
 })
 
-// 全局路由守卫：验证需要登录的页面
+// 全局路由守卫
 router.beforeEach((to, from, next) => {
-  // 判断当前路由是否需要登录
-  if (to.meta.requiresAuth) {
-    const token = localStorage.getItem('token')
-    if (!token) {
-      ElMessage.warning('请先登录后再访问')
-      next('/login') // 未登录跳登录页
-    } else {
-      next() // 已登录正常访问
+  // 同时检查 localStorage 和 sessionStorage 中的 token
+  const token = localStorage.getItem('token') || sessionStorage.getItem('token')
+
+  // 如果是公开路由
+  if (!to.meta.requiresAuth) {
+    // 已登录用户访问登录/注册/忘记密码页，根据角色跳转
+    if (token && (to.name === 'loginPage' || to.name === 'registerPage' || to.name === 'forgetPasswordPage')) {
+      const role = localStorage.getItem('role') || sessionStorage.getItem('role')
+      if (role === 'ADMIN') {
+        next('/admin/dashboard')
+        return
+      } else {
+        next('/user/home')
+        return
+      }
     }
-  } else {
-    next() // 无需登录的路由直接放行
+    next()
+    return
   }
+
+  // 需要登录的路由
+  if (!token) {
+    ElMessage.warning('请先登录后再访问')
+    next('/login')
+    return
+  }
+
+  // 检查管理员权限
+  if (to.meta.requiresAdmin) {
+    const role = localStorage.getItem('role') || sessionStorage.getItem('role')
+    if (role !== 'ADMIN') {
+      ElMessage.error('无权访问，仅限管理员')
+      next('/')
+      return
+    }
+  }
+
+  next()
 })
 
 export default router
