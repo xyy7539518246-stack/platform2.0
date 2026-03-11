@@ -33,7 +33,7 @@
         <label class="remember-checkbox">
           <input v-model="form.remember" type="checkbox" /> 记住我（7 天免登录）
         </label>
-        <router-link to="/user/reset-password" class="forgot-pwd">忘记密码？</router-link>
+        <router-link to="/forget-password" class="forgot-pwd">忘记密码？</router-link>
       </div>
 
       <!-- 登录按钮 -->
