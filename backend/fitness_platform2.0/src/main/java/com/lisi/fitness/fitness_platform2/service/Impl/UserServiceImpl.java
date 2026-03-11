@@ -359,6 +359,59 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
 
         return success;
     }
+
+    /**
+     * 忘记密码（无需登录，通过账号找回密码）
+     *
+     * @param account 账号（手机号/用户名）
+     * @param newPassword 新密码
+     * @return 是否重置成功
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean forgotPassword(String account, String newPassword) {
+        if (account == null || account.trim().isEmpty()) {
+            throw new IllegalArgumentException("账号不能为空");
+        }
+
+        if (newPassword == null || newPassword.trim().isEmpty()) {
+            throw new IllegalArgumentException("新密码不能为空");
+        }
+
+        if (!isPasswordStrong(newPassword)) {
+            throw new IllegalArgumentException("新密码强度不足，必须包含字母和数字");
+        }
+
+        // 根据账号类型查询用户
+        UserPO user;
+        if (account.matches("^1[3-9]\\d{9}$")) {
+            user = baseMapper.findByPhone(account);
+        } else {
+            user = baseMapper.findByUsername(account);
+        }
+
+        if (user == null) {
+            throw new IllegalArgumentException("账号不存在");
+        }
+
+        // 加密新密码
+        String encodedNewPassword = passwordEncoder.encode(newPassword);
+        user.setPassword(encodedNewPassword);
+
+        // 生成新的 JWT 密钥（使之前所有 token 失效）
+        String newJwtSecret = UUID.randomUUID().toString().replace("-", "");
+        user.setJwtSecret(newJwtSecret);
+
+        boolean success = updateById(user);
+
+        if (success) {
+            log.info("用户 {} 成功找回密码，JWT 密钥已更新", account);
+        } else {
+            log.error("用户 {} 找回密码失败", account);
+        }
+
+        return success;
+    }
     /**
      * 刷新 JWT 令牌
      *
