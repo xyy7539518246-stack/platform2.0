@@ -31,7 +31,9 @@ public class WebConfig {
                 "/user/reset-password",
                 "/user/token/refresh",
                 "/fitnessplan/*",
-                "/admin/*"
+                "/admin/*",
+                "/dietpaln/*",
+                "/exerciseaction/*"
         );
 
         // 设置优先级（数字越小优先级越高）
