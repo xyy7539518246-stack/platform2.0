@@ -8,10 +8,11 @@
         <input 
           v-model="form.username" 
           type="text" 
-          placeholder="请输入用户名（至少3位）" 
-          :class="{ 'error-input': hasError && !validateUsername() }"
+          placeholder="请输入用户名（至少 3 位）" 
+          :class="{ 'error-input': usernameError }"
+          @blur="checkUsername"
         />
-        <span class="error-tip" v-if="hasError && !validateUsername()">用户名至少3个字符</span>
+        <span class="error-tip" v-if="usernameError">用户名至少 3 个字符</span>
       </div>
 
       <!-- 手机号 -->
@@ -20,10 +21,11 @@
         <input 
           v-model="form.phone" 
           type="tel" 
-          placeholder="请输入11位手机号" 
-          :class="{ 'error-input': hasError && !validatePhone() }"
+          placeholder="请输入 11 位手机号" 
+          :class="{ 'error-input': phoneError }"
+          @blur="checkPhone"
         />
-        <span class="error-tip" v-if="hasError && !validatePhone()">请输入有效的11位手机号</span>
+        <span class="error-tip" v-if="phoneError">请输入有效的 11 位手机号</span>
       </div>
 
       <!-- 邮箱（选填） -->
@@ -33,9 +35,10 @@
           v-model="form.email" 
           type="email" 
           placeholder="请输入邮箱（选填）" 
-          :class="{ 'error-input': hasError && form.email && !validateEmail() }"
+          :class="{ 'error-input': emailError }"
+          @blur="checkEmail"
         />
-        <span class="error-tip" v-if="hasError && form.email && !validateEmail()">请输入有效的邮箱地址</span>
+        <span class="error-tip" v-if="emailError">请输入有效的邮箱地址</span>
       </div>
 
       <!-- 密码 -->
@@ -44,10 +47,11 @@
         <input 
           v-model="form.password" 
           type="password" 
-          placeholder="请输入密码（至少6位）" 
-          :class="{ 'error-input': hasError && !validatePassword() }"
+          placeholder="请输入密码（6-20 位，需包含字母和数字）" 
+          :class="{ 'error-input': passwordError }"
+          @blur="checkPassword"
         />
-        <span class="error-tip" v-if="hasError && !validatePassword()">密码至少6个字符</span>
+        <span class="error-tip" v-if="passwordError">{{ passwordErrorMsg }}</span>
       </div>
 
       <!-- 确认密码 -->
@@ -57,12 +61,13 @@
           v-model="form.confirmPassword" 
           type="password" 
           placeholder="请再次输入密码" 
-          :class="{ 'error-input': hasError && !validateConfirmPwd() }"
+          :class="{ 'error-input': confirmPwdError }"
+          @blur="checkConfirmPwd"
         />
-        <span class="error-tip" v-if="hasError && !validateConfirmPwd()">两次输入的密码不一致</span>
+        <span class="error-tip" v-if="confirmPwdError">两次输入的密码不一致</span>
       </div>
 
-      <!-- 新增：个人基础信息（必填） -->
+      <!-- 个人基础信息（必填） -->
       <div class="personal-info">
         <h4>个人基础信息 <span class="required">*</span></h4>
         <div class="info-grid">
@@ -70,98 +75,110 @@
             <label>性别</label>
             <select 
               v-model="form.gender" 
-              :class="{ 'error-input': hasError && !form.gender }"
+              :class="{ 'error-input': genderError }"
+              @change="checkGender"
             >
               <option value="">请选择性别</option>
               <option value="MALE">男</option>
               <option value="FEMALE">女</option>
-              <option value="OTHER">其他</option>
+              <option value="UNKNOWN">其他</option>
             </select>
-            <span class="error-tip" v-if="hasError && !form.gender">请选择性别</span>
+            <span class="error-tip" v-if="genderError">请选择性别</span>
           </div>
           <div class="form-item">
-            <label>生日</label>
+            <label>生日 <span class="required">*</span></label>
             <input 
               v-model="form.birthday" 
               type="date" 
               placeholder="请选择生日" 
-              :class="{ 'error-input': hasError && !form.birthday }"
+              :class="{ 'error-input': birthdayError }"
+              @change="calculateAgeFromBirthday"
             />
-            <span class="error-tip" v-if="hasError && !form.birthday">请选择生日</span>
+            <span class="error-tip" v-if="birthdayError">请选择有效的生日</span>
           </div>
           <div class="form-item">
-            <label>年龄</label>
+            <label>年龄（自动计算）</label>
             <input 
               v-model="form.age" 
               type="number" 
-              placeholder="请输入年龄" 
-              min="18" 
-              max="80"
-              :class="{ 'error-input': hasError && !validateAge() }"
+              placeholder="自动计算" 
+              min="10" 
+              max="120"
+              readonly
+              :class="{ 'error-input': ageError }"
+              class="readonly-input"
             />
-            <span class="error-tip" v-if="hasError && !form.age">请输入年龄</span>
-            <span class="error-tip" v-if="hasError && form.age && (form.age < 18 || form.age > 80)">年龄需在18-80岁之间</span>
+            <span class="error-tip" v-if="ageError">年龄需在 10-120 岁之间</span>
           </div>
         </div>
       </div>
 
-      <!-- 身体数据（改为必填） -->
+      <!-- 身体数据（必填） -->
       <div class="body-info">
         <h4>身体数据 <span class="required">*</span></h4>
         <div class="info-grid">
           <div class="form-item">
-            <label>身高(cm)</label>
+            <label>身高 (m)</label>
             <input 
-              v-model="form.height" 
+              v-model.number="form.height"
               type="number" 
-              placeholder="请输入身高" 
-              min="100" 
-              max="250"
-              :class="{ 'error-input': hasError && !validateHeight() }"
+              placeholder="请输入身高（如 1.75）" 
+              min="0.1" 
+              max="3.0"
+              step="0.01"
+              :class="{ 'error-input': heightError }"
+              @blur="checkHeight"
             />
-            <span class="error-tip" v-if="hasError && !form.height">请输入身高</span>
-            <span class="error-tip" v-if="hasError && form.height && (form.height < 100 || form.height > 250)">身高需在100-250cm之间</span>
+            <span class="error-tip" v-if="heightError">
+              {{ !form.height ? '请输入身高' : '身高需在 0.1-3.0m 之间' }}
+            </span>
           </div>
           <div class="form-item">
-            <label>体重(kg)</label>
+            <label>体重 (kg)</label>
             <input 
-              v-model="form.weight" 
+              v-model.number="form.weight"
               type="number" 
               placeholder="请输入体重" 
-              min="30" 
-              max="300"
-              :class="{ 'error-input': hasError && !validateWeight() }"
+              min="1" 
+              max="500"
+              :class="{ 'error-input': weightError }"
+              @blur="checkWeight"
             />
-            <span class="error-tip" v-if="hasError && !form.weight">请输入体重</span>
-            <span class="error-tip" v-if="hasError && form.weight && (form.weight < 30 || form.weight > 300)">体重需在30-300kg之间</span>
+            <span class="error-tip" v-if="weightError">
+              {{ !form.weight ? '请输入体重' : '体重需在 1-500kg 之间' }}
+            </span>
           </div>
           <div class="form-item">
-            <label>BMI（自动计算）</label>
+            <label>BMI（自动计算，仅供参考）</label>
             <input 
               v-model="bmiValue" 
               type="text" 
-              placeholder="BMI值" 
+              placeholder="BMI 值" 
               readonly
               class="readonly-input"
             />
+            <span class="bmi-tip" v-if="bmiValue && bmiCategory">{{ bmiCategory }}</span>
           </div>
         </div>
       </div>
 
-      <!-- 健身目标 -->
+    <!-- 健身目标（必填） -->
       <div class="form-item">
         <label>健身目标 <span class="required">*</span></label>
         <select 
           v-model="form.fitnessGoal" 
-          :class="{ 'error-input': hasError && !form.fitnessGoal }"
+          :class="{ 'error-input': fitnessGoalError }"
+          @change="checkFitnessGoal"
         >
           <option value="">请选择健身目标</option>
           <option value="FAT_LOSS">减脂</option>
           <option value="MUSCLE_GAIN">增肌</option>
           <option value="MAINTENANCE">维持体型</option>
           <option value="IMPROVE_STRENGTH">提升力量</option>
+          <option value="IMPROVE_ENDURANCE">提升耐力</option>
+          <option value="FLEXIBILITY">柔韧性训练</option>
         </select>
-        <span class="error-tip" v-if="hasError && !form.fitnessGoal">请选择健身目标</span>
+        <span class="error-tip" v-if="fitnessGoalError">请选择健身目标</span>
       </div>
 
       <!-- 注册按钮 -->
@@ -178,43 +195,96 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from '@/utils/request'
 
 const router = useRouter()
 const loading = ref(false)
-const hasError = ref(false)
-// 自动计算BMI值
+
+// 错误状态
+const usernameError = ref(false)
+const phoneError = ref(false)
+const emailError = ref(false)
+const passwordError = ref(false)
+const confirmPwdError = ref(false)
+const genderError = ref(false)
+const birthdayError = ref(false)
+const ageError = ref(false)
+const heightError = ref(false)
+const weightError = ref(false)
+const fitnessGoalError = ref(false)
+
+// 密码错误提示
+const passwordErrorMsg = ref('')
+
+// BMI 值
 const bmiValue = ref('')
 
-// 表单数据（完整对接后端，新增性别、生日，身体数据改为必填）
+// BMI 分类
+const bmiCategory = computed(() => {
+  const num = parseFloat(bmiValue.value)
+  if (isNaN(num)) return ''
+  if (num < 18.5) return '（偏瘦）'
+  if (num < 24) return '（正常）'
+  if (num < 28) return '（偏胖）'
+  return '（肥胖）'
+})
+
+// 表单数据（年龄初始值改为 0，避免 null 显示问题）
 const form = ref({
   username: '',
   phone: '',
-  email: '',       // 仅此项为选填
+  email: '',
   password: '',
   confirmPassword: '',
-  gender: '',      // 新增：性别（必填）
-  birthday: '',    // 新增：生日（必填）
-  age: '',         // 新增：年龄（必填）
-  height: '',      // 改为必填
-  weight: '',      // 改为必填
-  fitnessGoal: ''  // 健身目标（必填）
+  gender: '',
+  birthday: '',
+  age: 0,  // 改为 0，避免 null 导致输入框显示异常
+  height: 0.0,
+  weight: 0,
+  fitnessGoal: ''
 })
 
-// 监听身高/体重变化，自动计算BMI
+// 计算 BMI
 watch([() => form.value.height, () => form.value.weight], () => {
-  if (form.value.height && form.value.weight) {
-    const heightM = form.value.height / 100
-    const bmi = (form.value.weight / (heightM * heightM)).toFixed(2)
-    bmiValue.value = bmi
+  if (form.value.height > 0 && form.value.weight > 0) {
+    const bmi = (form.value.weight / (form.value.height * form.value.height)).toFixed(2)
+    bmiValue.value = isNaN(bmi) || !isFinite(bmi) ? '' : bmi
   } else {
     bmiValue.value = ''
   }
 })
 
-// 已登录用户自动跳首页
+// 生日自动计算年龄
+const calculateAgeFromBirthday = () => {
+  if (!form.value.birthday) {
+    form.value.age = 0  // 改为 0
+    birthdayError.value = true
+    return
+  }
+  
+  const birthDate = new Date(form.value.birthday)
+  const today = new Date()
+  
+  if (birthDate >= today) {
+    birthdayError.value = true
+    form.value.age = 0  // 改为 0
+    return
+  }
+  
+  let age = today.getFullYear() - birthDate.getFullYear()
+  const monthDiff = today.getMonth() - birthDate.getMonth()
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+    age--
+  }
+  
+  form.value.age = age
+  birthdayError.value = false
+  ageError.value = age < 10 || age > 120
+}
+
+// 已登录检查
 onMounted(() => {
   const token = localStorage.getItem('token')
   if (token) {
@@ -223,76 +293,129 @@ onMounted(() => {
   }
 })
 
-// 分字段验证（新增性别、生日、年龄、身高、体重验证）
-const validateUsername = () => form.value.username.length >= 3
-const validatePhone = () => /^1[3-9]\d{9}$/.test(form.value.phone)
-const validateEmail = () => !form.value.email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email)
-const validatePassword = () => form.value.password.length >= 6
-const validateConfirmPwd = () => form.value.password === form.value.confirmPassword
-const validateAge = () => {
-  if (!form.value.age) return false
-  const age = Number(form.value.age)
-  return age >= 18 && age <= 80
-}
-const validateHeight = () => {
-  if (!form.value.height) return false
-  const height = Number(form.value.height)
-  return height >= 100 && height <= 250
-}
-const validateWeight = () => {
-  if (!form.value.weight) return false
-  const weight = Number(form.value.weight)
-  return weight >= 30 && weight <= 300
+// 验证方法
+const checkUsername = () => {
+  usernameError.value = form.value.username.length < 3
 }
 
-// 整体表单验证（新增所有必填项校验）
+const checkPhone = () => {
+  phoneError.value = !/^1[3-9]\d{9}$/.test(form.value.phone)
+}
+
+const checkEmail = () => {
+  emailError.value = form.value.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.email)
+}
+
+const checkPassword = () => {
+  const pwd = form.value.password
+  if (pwd.length < 6 || pwd.length > 20) {
+    passwordError.value = true
+    passwordErrorMsg.value = '密码长度必须在 6-20 位之间'
+    return
+  }
+  const hasLetter = /[a-zA-Z]/.test(pwd)
+  const hasDigit = /\d/.test(pwd)
+  if (!hasLetter || !hasDigit) {
+    passwordError.value = true
+    passwordErrorMsg.value = '密码必须包含字母和数字'
+    return
+  }
+  passwordError.value = false
+  passwordErrorMsg.value = ''
+}
+
+const checkConfirmPwd = () => {
+  confirmPwdError.value = form.value.password !== form.value.confirmPassword
+}
+
+const checkGender = () => {
+  genderError.value = !form.value.gender
+}
+
+const checkHeight = () => {
+  heightError.value = !form.value.height || form.value.height < 0.1 || form.value.height > 3.0
+}
+
+const checkWeight = () => {
+  weightError.value = !form.value.weight || form.value.weight < 1 || form.value.weight > 500
+}
+
+const checkFitnessGoal = () => {
+  fitnessGoalError.value = !form.value.fitnessGoal
+}
+
+// 整体表单验证
 const validateForm = () => {
-  hasError.value = true
-  const validations = [
-    validateUsername(),        // 用户名
-    validatePhone(),           // 手机号
-    validateEmail(),           // 邮箱（选填，仅校验格式）
-    validatePassword(),        // 密码
-    validateConfirmPwd(),      // 确认密码
-    !!form.value.gender,       // 性别必填
-    !!form.value.birthday,     // 生日必填
-    validateAge(),             // 年龄必填+范围
-    validateHeight(),          // 身高必填+范围
-    validateWeight(),          // 体重必填+范围
-    !!form.value.fitnessGoal   // 健身目标必填
-  ]
-  return validations.every(Boolean)
+  checkUsername()
+  checkPhone()
+  checkEmail()
+  checkPassword()
+  checkConfirmPwd()
+  checkGender()
+  checkHeight()
+  checkWeight()
+  
+  // 生日和年龄验证
+  if (!form.value.birthday) {
+    birthdayError.value = true
+  }
+  // 年龄为 0 且没有选择生日时，标记错误
+  if (form.value.age === 0 && !form.value.birthday) {
+    ageError.value = true
+  } else {
+    ageError.value = form.value.age < 10 || form.value.age > 120
+  }
+
+    // 健身目标验证
+  checkFitnessGoal()
+  
+  return !([
+    usernameError.value,
+    phoneError.value,
+    emailError.value,
+    passwordError.value,
+    confirmPwdError.value,
+    genderError.value,
+    birthdayError.value,
+    ageError.value,
+    heightError.value,
+    weightError.value
+  ].some(Boolean))
 }
 
-// 注册处理（对接真实接口）
+// 注册提交
 const handleRegister = async () => {
-  if (!validateForm()) return
+  if (!validateForm()) {
+    alert('请填写所有必填项并修正错误')
+    return
+  }
 
   loading.value = true
   
   try {
-    // 构造注册参数（过滤空值，仅邮箱可选）
     const registerData = {
       username: form.value.username,
       phone: form.value.phone,
       password: form.value.password,
+      confirmPassword: form.value.confirmPassword,
       gender: form.value.gender,
-      birthday: form.value.birthday,
+      birthday: form.value.birthday + 'T00:00:00',
       age: Number(form.value.age),
-      height: Number(form.value.height),
+      height: form.value.height,
       weight: Number(form.value.weight),
       fitnessGoal: form.value.fitnessGoal
     }
-    // 仅当邮箱填写时，添加到参数中
-    if (form.value.email) registerData.email = form.value.email
+    
+    if (form.value.email) {
+      registerData.email = form.value.email
+    }
 
-    // 调用后端注册接口
     await axios.post('/user/register', registerData)
 
     alert('注册成功！请登录')
     router.push('/login')
   } catch (error) {
-    alert(`注册失败：${error.response?.data?.msg || '手机号已注册'}`)
+    alert(`注册失败：${error.response?.data?.msg || error.response?.data?.message || '注册失败，请稍后重试'}`)
   } finally {
     loading.value = false
   }
@@ -334,11 +457,30 @@ label {
 
 input, select {
   width: 100%;
-  padding: 0.8rem;
+  height: 40px;
+  padding: 0 12px;
   border: 1px solid #ddd;
   border-radius: 6px;
   font-size: 14px;
   transition: border 0.2s;
+  box-sizing: border-box;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.readonly-input {
+  background-color: #f5f5f5;
+  cursor: not-allowed;
+  color: #666;
+  text-align: center;
 }
 
 input:focus, select:focus {
@@ -358,29 +500,22 @@ input:focus, select:focus {
   display: block;
 }
 
-/* 个人基础信息样式 */
-.personal-info {
-  margin: 1.8rem 0;
-  padding: 1rem;
-  background: #f0f2ff;
-  border-radius: 8px;
+.bmi-tip {
+  color: #27ae60;
+  font-size: 12px;
+  margin-top: 0.4rem;
+  display: block;
+  text-align: center;
 }
 
-.personal-info h4 {
-  color: #646cff;
-  margin-bottom: 1rem;
-  font-size: 15px;
-}
-
-/* 身体数据样式（改为必填） */
-.body-info {
+.personal-info, .body-info {
   margin: 1.8rem 0;
   padding: 1rem;
   background: #f8f9ff;
   border-radius: 8px;
 }
 
-.body-info h4 {
+.personal-info h4, .body-info h4 {
   color: #646cff;
   margin-bottom: 1rem;
   font-size: 15px;
@@ -390,16 +525,9 @@ input:focus, select:focus {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
+  align-items: center;
 }
 
-/* 只读输入框样式（BMI） */
-.readonly-input {
-  background-color: #f5f5f5;
-  cursor: not-allowed;
-  color: #666;
-}
-
-/* 注册按钮 */
 .register-btn {
   width: 100%;
   padding: 0.9rem;
@@ -439,7 +567,6 @@ input:focus, select:focus {
   text-decoration: underline;
 }
 
-/* 响应式适配 */
 @media (max-width: 600px) {
   .info-grid {
     grid-template-columns: 1fr;
