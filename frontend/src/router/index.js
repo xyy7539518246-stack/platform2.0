@@ -6,6 +6,7 @@ import Home from '../pages/Home.vue'
 import LoginView from '../pages/LoginView.vue'
 import RegisterView from '../pages/RegisterView.vue'
 // 新增：静态导入忘记密码页面
+import ForgetPasswordView from '../pages/ForgetPasswordView.vue'
 import ResetPasswordView from '../pages/ResetPasswordView.vue'
 // 新增：静态导入个人中心页面（补充静态导入，也可保留动态导入，二选一，这里保持和你原有动态导入逻辑一致）
 // import ProfileView from '../pages/ProfileView.vue'
@@ -54,7 +55,23 @@ const routes = [
       }
     }
   },
-  // 新增：忘记密码路由（需要登录才能访问）
+  // 新增：忘记密码路由（无需登录）
+  {
+    path: '/forget-password',
+    name: 'forgetPasswordPage',
+    component: ForgetPasswordView,
+    // 已登录用户访问忘记密码，自动跳首页（因为忘记密码是给未登录用户用的）
+    beforeEnter: (to, from, next) => {
+      const token = localStorage.getItem('token')
+      if (token) {
+        ElMessage.info('您已登录，无需找回密码')
+        next('/')
+      } else {
+        next()
+      }
+    }
+  },
+  // 新增：重置密码路由（需要登录才能访问）
   {
     path: '/user/reset-password',
     name: 'resetPasswordPage',
