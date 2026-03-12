@@ -197,7 +197,7 @@
 <script setup>
 import { ref, onMounted, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from '@/utils/request'
+import request from '@/utils/request'
 
 const router = useRouter()
 const loading = ref(false)

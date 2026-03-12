@@ -6,7 +6,6 @@
         <div class="logo">跃健定制</div>
         <div class="nav-links">
           <router-link to="/" class="nav-link">首页</router-link>
-          <router-link to="/courses" class="nav-link">课程列表</router-link>
           <router-link to="/profile" class="nav-link" v-if="isLogin">个人中心</router-link>
           <!-- 登录状态展示 -->
           <template v-if="isLogin">

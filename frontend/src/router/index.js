@@ -82,6 +82,12 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/user/forget-password',
+    name: 'forgetPasswordPage',
+    component: ForgetPasswordView,
+    meta: { }
+  },
+  {
     path: '/user/home',
     name: 'userHomePage',
     component: UserHome,
@@ -175,20 +181,30 @@ const router = createRouter({
 })
 
 router.beforeEach((to, from, next) => {
-  const token = localStorage.getItem('token') || sessionStorage.getItem('token')
-  const role = localStorage.getItem('role') || sessionStorage.getItem('role')
+    const token = localStorage.getItem('token') || sessionStorage.getItem('token')
+    const role = localStorage.getItem('role') || sessionStorage.getItem('role')
 
-  if (to.meta.requiresAuth && !token) {
-    ElMessage.warning('请先登录')
-    return next('/login')
-  }
+    if (to.meta.requiresAuth && !token) {
+        ElMessage.warning('请先登录')
+        return next('/login')
+    }
 
-  if (to.meta.requiresAdmin && role !== 'ADMIN') {
-    ElMessage.error('无管理员权限')
-    return next('/')
-  }
+    if (to.meta.requiresAdmin && role !== 'ADMIN') {
+        ElMessage.error('无管理员权限')
+        return next('/')
+    }
 
-  next()
+    // 如果访问的是根路径且有 token，根据角色自动跳转
+    if (to.path === '/' && token && role) {
+        if (role === 'ADMIN') {
+            return next('/admin/dashboard')
+        } else {
+            return next('/user/home')
+        }
+    }
+
+    next()
 })
+
 
 export default router

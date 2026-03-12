@@ -8,7 +8,6 @@
           <!-- 登录状态显示用户专属导航 -->
           <template v-if="isLogin">
             <router-link to="/user/home" class="nav-link">我的首页</router-link>
-            <router-link to="/courses" class="nav-link">课程列表</router-link>
             <router-link to="/profile" class="nav-link">个人中心</router-link>
             <span class="user-name-tag">{{ username }}</span>
             <a @click.prevent="handleLogout" class="logout-btn">退出登录</a>
@@ -28,7 +27,7 @@
     <header class="user-hero">
       <div class="hero-content">
         <h1 v-if="isLogin">
-          {{ welcomeWords }}，{{ username }}！
+          {{ welcomeWords }}, {{ username }}！
         </h1>
         <h1 v-else>
           欢迎来到跃健定制
@@ -39,19 +38,50 @@
         <p v-else>
           发现适合你的运动，开启健康生活
         </p>
-        <button class="btn-primary" @click="goToCourses">
-          {{ isLogin ? '继续训练' : '开始探索' }}
-        </button>
+        <div class="hero-buttons">
+          <button class="action-btn primary" @click="handleGeneratePlan">
+            📋 生成计划
+          </button>
+          <button class="action-btn" @click="handleCheckIn">
+            ✅ 一键打卡
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- 推荐课程：增加空状态提示 + 卡片hover动效强化 -->
+    <!-- 推荐课程：增加空状态提示 + 卡片 hover 动效强化 -->
     <section class="recommend-section">
       <h2 class="section-title">
-        {{ isLogin ? '为你推荐的专属课程' : '热门推荐课程' }}
+        {{ isLogin ? '我的健身计划' : '热门推荐课程' }}
       </h2>
-      <!-- 课程列表 -->
-      <div class="course-grid" v-if="recommendCourses.length > 0">
+      <!-- 健身计划列表 -->
+      <div class="course-grid" v-if="isLogin && userPlans.length > 0">
+        <div 
+          class="course-card" 
+          v-for="plan in userPlans" 
+          :key="plan.planId"
+          @click="goToPlanDetail(plan.planId)"
+        >
+          <div class="course-card-header">
+            <span class="course-tag">{{ plan.planType || '通用' }}</span>
+          </div>
+          <div class="course-card-body">
+            <h3>{{ plan.planName || '健身计划' }}</h3>
+            <p>{{ plan.description || '暂无描述' }}</p>
+          </div>
+          <div class="course-card-footer">
+            <span class="difficulty">{{ plan.difficulty || '入门' }}</span>
+            <span class="duration">{{ plan.duration || '30 分钟' }}</span>
+          </div>
+        </div>
+      </div>
+      <!-- 空状态提示 -->
+      <div class="empty-course-tip" v-else-if="isLogin">
+        <p>暂无健身计划，快去生成您的专属计划吧</p>
+        <button class="more-btn" @click="handleGeneratePlan">生成计划</button>
+      </div>
+      <!-- 未登录显示推荐课程 -->
+      <div class="course-grid" v-else>
         <div 
           class="course-card" 
           v-for="item in recommendCourses" 
@@ -67,14 +97,82 @@
           </div>
           <div class="course-card-footer">
             <span class="difficulty">{{ item.difficulty || '入门' }}</span>
-            <span class="duration">{{ item.duration || '30分钟' }}</span>
+            <span class="duration">{{ item.duration || '30 分钟' }}</span>
+          </div>
+        </div>
+      </div>
+      <!-- 查看所有计划按钮 -->
+      <div class="view-all-container" v-if="isLogin && userPlans.length > 0">
+        <button class="more-btn" @click="viewAllPlans">查看所有计划</button>
+      </div>
+    </section>
+     <!-- 推荐动作区域 -->
+    <section class="recommend-actions-section" v-if="isLogin">
+      <h2 class="section-title">
+        🏋️ 推荐动作
+      </h2>
+      <div class="course-grid" v-if="recommendedActions.length > 0">
+        <div 
+          class="course-card" 
+          v-for="action in recommendedActions" 
+          :key="action.actionId"
+          @click="goToActionDetail(action.actionId)"
+        >
+          <div class="course-card-header">
+            <span class="course-tag">{{ action.difficultyName || '通用' }}</span>
+          </div>
+          <div class="course-card-body">
+            <h3>{{ action.name || '健身动作' }}</h3>
+            <p>{{ action.description || '暂无描述' }}</p>
+          </div>
+          <div class="course-card-footer">
+            <span class="difficulty">{{ action.targetMuscle || '全身' }}</span>
+            <span class="duration">{{ action.caloriesPerHour ? action.caloriesPerHour + '卡/小时' : '30 分钟' }}</span>
           </div>
         </div>
       </div>
       <!-- 空状态提示 -->
       <div class="empty-course-tip" v-else>
-        <p>暂无推荐课程，快去课程列表看看吧～</p>
-        <button class="more-btn" @click="goToCourses">查看全部课程</button>
+        <p>暂无推荐动作</p>
+      </div>
+      <!-- 查看更多动作按钮 -->
+      <div class="view-all-container">
+        <button class="more-btn" @click="viewAllActions">查看更多动作</button>
+      </div>
+    </section>
+
+    <!-- 推荐饮食区域 -->
+    <section class="recommend-diets-section" v-if="isLogin">
+      <h2 class="section-title">
+        🥗 推荐饮食
+      </h2>
+      <div class="course-grid" v-if="recommendedDiets.length > 0">
+        <div 
+          class="course-card" 
+          v-for="diet in recommendedDiets" 
+          :key="diet.dietId"
+          @click="goToDietDetail(diet.dietId)"
+        >
+          <div class="course-card-header">
+            <span class="course-tag">{{ diet.mealType || '通用' }}</span>
+          </div>
+          <div class="course-card-body">
+            <h3>{{ diet.dietName || '饮食计划' }}</h3>
+            <p>{{ diet.materials || '暂无食材说明' }}</p>
+          </div>
+          <div class="course-card-footer">
+            <span class="difficulty">{{ diet.nutrition || '均衡营养' }}</span>
+            <span class="duration">{{ diet.calories ? diet.calories + '大卡' : '标准' }}</span>
+          </div>
+        </div>
+      </div>
+      <!-- 空状态提示 -->
+      <div class="empty-course-tip" v-else>
+        <p>暂无推荐饮食</p>
+      </div>
+      <!-- 查看更多饮食按钮 -->
+      <div class="view-all-container">
+        <button class="more-btn" @click="viewAllDiets">查看更多饮食</button>
       </div>
     </section>
   </div>
@@ -84,6 +182,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import request from '@/utils/request'
 
 const router = useRouter()
 
@@ -120,15 +219,145 @@ const recommendCourses = ref([
   { id: 3, title: '瑜伽入门', desc: '放松身心，提升柔韧性', type: '拉伸', difficulty: '新手', duration: '30分钟' }
 ])
 
+// 用户健身计划
+const userPlans = ref([])
+
+// 推荐动作
+const recommendedActions = ref([])
+
+// 推荐饮食
+const recommendedDiets = ref([])
+
+// 获取用户健身计划
+const fetchUserPlans = async () => {
+  try {
+    const response = await request.get('/fitnessplan/list', {
+      params: {
+        current: 1,
+        pageSize: 3,  // 最多显示 3 个
+        status: 'ON_GOING' // 只显示进行中的计划
+      }
+    })
+
+    console.log('接口响应:', response)
+    console.log('响应码:', response.code)
+    console.log('响应数据:', response.data)
+    console.log('记录数:', response.data?.records?.length)
+    
+    // 响应拦截器已经返回了 response.data，所以直接判断 response
+    if (response.data && response.data.records) {
+      userPlans.value = response.data.records
+      console.log('健身计划列表:', userPlans.value)
+      console.log('第一条计划:', userPlans.value[0])
+    } else {
+      console.log('没有数据')
+      userPlans.value = []
+    }
+  } catch (error) {
+    console.error('获取健身计划失败:', error)
+    userPlans.value = []
+  }
+}
+
+// 获取推荐动作（随机抽取 3 个）
+const fetchRecommendedActions = async () => {
+  console.log('=== 开始获取推荐动作 ===')
+  try {
+    // 先获取所有动作
+    const response = await request.get('/exercise-action/list', {
+      params: {
+        pageNum: 1,
+        pageSize: 100  // 获取较多数据用于随机抽取
+      }
+    })
+    console.log('动作列表响应:', response)
+    console.log('动作响应码:', response.code)
+    console.log('动作响应数据:', response.data)
+    console.log('动作记录数:', response.data?.records?.length)
+    console.log('动作列表响应:', response)
+    
+    if (response.data && Array.isArray(response.data.records) && response.data.records.length > 0) {
+      const allActions = response.data.records
+      console.log('所有动作列表:', allActions)
+      console.log('第一个动作对象:', allActions[0])
+      // 随机抽取 3 个动作
+      const shuffled = allActions.sort(() => Math.random() - 0.5)
+      recommendedActions.value = shuffled.slice(0, 3)
+      
+      console.log('推荐动作列表:', recommendedActions.value)
+      console.log('第一条推荐动作:', recommendedActions.value[0])
+    }else{
+      console.log('没有动作数据，条件不满足')
+      console.log('response:', response)
+      console.log('response.records:', response.records)
+      recommendedActions.value = []
+    }
+  } catch (error) {
+    console.error('获取推荐动作失败:', error)
+    recommendedActions.value = []
+  }
+}
+
+// 获取推荐饮食（随机抽取 3 个）
+const fetchRecommendedDiets = async () => {
+  console.log('=== 开始获取推荐饮食 ===')
+  try {
+    // 先获取所有饮食
+    const response = await request.get('/diet-plan/page', {
+      params: {
+        pageNum: 1,
+        pageSize: 100  // 获取较多数据用于随机抽取
+      }
+    })
+    
+    console.log('饮食列表响应:', response)
+    console.log('饮食响应码:', response.code)
+    console.log('饮食响应数据:', response.data)
+    console.log('饮食记录数:', response.data?.records?.length)
+    
+    if (response.data && Array.isArray(response.data.records) && response.data.records.length > 0) {
+      const allDiets = response.data.records
+      const shuffled = allDiets.sort(() => Math.random() - 0.5)
+      recommendedDiets.value = shuffled.slice(0, 3)
+      // 随机抽取 3 个饮食
+      
+      console.log('推荐饮食列表:', recommendedDiets.value)
+      console.log('第一条推荐饮食:', recommendedDiets.value[0])
+    }else{
+      console.log('没有饮食数据')
+      recommendedDiets.value = []
+    }
+  } catch (error) {
+    console.error('获取推荐饮食失败:', error)
+    recommendedDiets.value = []
+  }
+}
+
+
 // 初始化：检查登录状态 + 获取用户名
 onMounted(() => {
+  console.log('=== 页面加载，检查登录状态 ===')
   const token = localStorage.getItem('token') || sessionStorage.getItem('token')
   const storedUsername = localStorage.getItem('username') || sessionStorage.getItem('username')
   
+  console.log('token:', token)
+  console.log('username:', storedUsername)
+  
   isLogin.value = !!token
   username.value = storedUsername || '用户'
+  
+  console.log('isLogin:', isLogin.value)
+  
+  // 如果已登录，获取用户的健身计划、推荐动作和推荐饮食
+  if (isLogin.value) {
+    console.log('用户已登录，开始获取健身计划、推荐动作和推荐饮食...')
+    fetchUserPlans()
+    fetchRecommendedActions()
+    fetchRecommendedDiets()
+  } else {
+    console.log('用户未登录，不获取数据')
+  }
 })
-
 // 跳转课程详情
 const goToCourseDetail = (courseId) => {
   if (!isLogin.value) {
@@ -138,12 +367,56 @@ const goToCourseDetail = (courseId) => {
   }
   router.push(`/course/${courseId}`)
 }
+// 跳转计划详情
+const goToPlanDetail = (planId) => {
+  router.push(`/fitness/detail/${planId}`)
+}
 
+// 跳转动作详情
+const goToActionDetail = (actionId) => {
+  // TODO: 后续实现动作详情页
+  console.log('查看动作详情:', actionId)
+  ElMessage.info('动作详情页开发中...')
+}
+
+// 跳转饮食详情
+const goToDietDetail = (dietId) => {
+  // TODO: 后续实现饮食详情页
+  console.log('查看饮食详情:', dietId)
+  ElMessage.info('饮食详情页开发中...')
+}
 // 跳转课程列表
 const goToCourses = () => {
   router.push('/courses')
 }
 
+// 查看所有计划
+const viewAllPlans = () => {
+  router.push('/fitness/list')
+}
+
+// 查看所有动作
+const viewAllActions = () => {
+  // TODO: 后续实现动作列表页
+  ElMessage.info('动作列表页开发中...')
+}
+
+// 查看所有饮食
+const viewAllDiets = () => {
+  // TODO: 后续实现饮食列表页
+  ElMessage.info('饮食列表页开发中...')
+}
+// 生成计划
+const handleGeneratePlan = () => {
+  console.log('点击生成计划')
+  // TODO: 后续实现生成计划功能
+}
+
+// 一键打卡
+const handleCheckIn = () => {
+  console.log('点击一键打卡')
+  // TODO: 后续实现打卡功能
+}
 // 退出登录逻辑（优化提示 + 清空数据）
 const handleLogout = async () => {
   try {
@@ -335,6 +608,47 @@ const handleLogout = async () => {
   opacity: 0.9;
 }
 
+/* 按钮容器 */
+.hero-buttons {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+  align-items: center;
+  margin-top: 2rem;
+}
+/* 按钮样式 */
+.action-btn {
+  padding: 1rem 2.5rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.action-btn.primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.action-btn:not(.primary) {
+  background: white;
+  color: #667eea;
+}
+
+.action-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.action-btn:active {
+  transform: translateY(-1px);
+}
 .btn-primary {
   background: #fff;
   color: #646cff;
@@ -356,6 +670,20 @@ const handleLogout = async () => {
 
 /* 推荐课程区优化 */
 .recommend-section {
+  max-width: 1200px;
+  margin: 4rem auto;
+  padding: 0 2rem;
+}
+
+/* 推荐动作区 */
+.recommend-actions-section {
+  max-width: 1200px;
+  margin: 4rem auto;
+  padding: 0 2rem;
+}
+
+/* 推荐饮食区 */
+.recommend-diets-section {
   max-width: 1200px;
   margin: 4rem auto;
   padding: 0 2rem;
@@ -460,6 +788,13 @@ const handleLogout = async () => {
   font-size: 1rem;
 }
 
+/* 查看所有计划按钮容器 */
+.view-all-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 3rem;
+}
+
 .more-btn {
   margin-top: 2rem;
   padding: 0.9rem 2.5rem;
@@ -501,6 +836,16 @@ const handleLogout = async () => {
   
   .hero-content p {
     font-size: 1rem;
+  }
+
+  .hero-buttons {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .action-btn {
+    width: 100%;
+    max-width: 280px;
   }
   
   .recommend-section {

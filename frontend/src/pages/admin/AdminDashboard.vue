@@ -8,7 +8,7 @@
           <router-link to="/admin/dashboard">控制台首页</router-link>
           <router-link to="/admin/users">用户管理</router-link>
           <router-link to="/admin/fitness-plans">计划管理</router-link>
-          <router-link to="/admin/users">用户首页</router-link>
+          <router-link to="/profile">个人中心</router-link>
           <a @click.prevent="handleLogout" class="logout-btn">退出登录</a>
         </div>
       </div>
