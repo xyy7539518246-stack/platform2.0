@@ -2,9 +2,11 @@ package com.lisi.fitness.fitness_platform2.controller;
 
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.*;
 //import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanSummaryResponse;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.*;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.service.UserService;
+import com.lisi.fitness.fitness_platform2.service.VerificationCodeService;
 import com.lisi.fitness.fitness_platform2.util.JwtUtil;
 import com.lisi.fitness.fitness_platform2.util.Result;
 import org.springframework.beans.BeanUtils;
@@ -30,6 +32,9 @@ public class UserController {
 
     @Autowired
     private JwtUtil jwtUtil;
+
+    @Autowired
+    private VerificationCodeService verificationCodeService;
 
     @PostMapping("/register")
     public Result<Boolean> register(@RequestBody @Validated UserRegisterRequest request) {
@@ -223,6 +228,35 @@ public class UserController {
         } catch (Exception e) {
             log.error("刷新 Token 异常", e);
             return Result.fail("刷新失败");
+        }
+    }
+
+    @PostMapping("/forgot-password")
+    public Result<Boolean> forgotPassword(@RequestBody @Validated UserForgotPasswordRequest request) {
+        log.info("=== 收到忘记密码请求 ===");
+        log.info("account: {}", request.getAccount());
+
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            return Result.fail("两次输入的新密码不一致");
+        }
+
+        try {
+            // 先验证验证码
+            verificationCodeService.verifyCode(
+                    request.getAccount(),
+                    request.getVerificationCode(),
+                    "FORGOT_PASSWORD"
+            );
+
+            // 验证码正确后，才执行密码重置
+            boolean success = userService.forgotPassword(request.getAccount(), request.getNewPassword());
+            return Result.success(success);
+        } catch (IllegalArgumentException e) {
+            log.error("忘记密码失败：{}", e.getMessage());
+            return Result.fail(e.getMessage());
+        } catch (Exception e) {
+            log.error("忘记密码异常", e);
+            return Result.fail("找回密码失败");
         }
     }
 }
