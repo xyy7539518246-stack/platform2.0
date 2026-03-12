@@ -20,6 +20,8 @@ const PlanList = () => import('../pages/fitness/PlanList.vue')
 const PlanDetail = () => import('../pages/fitness/PlanDetail.vue')
 // 动作管理页面
 const ExerciseActionManage = () => import('../pages/admin/ExerciseActionManage.vue')
+// 饮食计划管理页面
+const DietPlanManage = () => import('../pages/admin/DietPlanManage.vue')
 
 const routes = [
   {
@@ -133,6 +135,12 @@ const routes = [
     path: '/admin/exercise-actions',
     name: 'exerciseActionManage',
     component: ExerciseActionManage,
+    meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
+    path: '/admin/diet-plans',
+    name: 'dietPlanManage',
+    component: DietPlanManage,
     meta: { requiresAuth: true, requiresAdmin: true }
   },
   {
