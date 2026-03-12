@@ -1,14 +1,15 @@
 <template>
   <div class="profile-page">
-    <!-- 导航栏（复用首页风格） -->
+    <!-- 导航栏 -->
     <nav class="navbar">
       <div class="nav-container">
         <div class="logo">健身平台</div>
         <div class="nav-links">
-          <router-link to="/">首页</router-link>
-          <router-link to="/courses">课程列表</router-link>
+          <router-link to="/" :class="{ active: $route.path === '/' }">首页</router-link>
+          <router-link to="/fitness/list" :class="{ active: $route.path.startsWith('/fitness') }">健身计划</router-link>
           <router-link to="/profile" class="active">个人中心</router-link>
-          <a href="javascript:;" @click="logout">退出登录</a>
+          <a @click.prevent="goToResetPassword">修改密码</a>
+          <a @click.prevent="logout">退出登录</a>
         </div>
       </div>
     </nav>
@@ -155,6 +156,11 @@ const logout = () => {
     alert('退出登录成功')
     router.push('/login')
   }
+}
+
+// 跳转到修改密码页面
+const goToResetPassword = () => {
+  router.push('/user/reset-password')
 }
 
 // 跳转到编辑页

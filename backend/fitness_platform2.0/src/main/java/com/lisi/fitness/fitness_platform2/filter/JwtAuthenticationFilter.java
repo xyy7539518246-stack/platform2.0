@@ -69,6 +69,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // ========== 第一步：从请求头获取 Token ==========
         String token = getTokenFromRequest(request);
+        log.info("Authorization Header: {}", request.getHeader("Authorization"));
+        log.info("提取的 Token: {}", token != null ? (token.substring(0, 20) + "...") : "null");
 
         // Token 不存在，直接放行（由业务控制器决定是否需要认证）
         if (token == null) {
@@ -81,6 +83,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String username = jwtUtil.getUsernameFromTokenWithoutValidation(token);
 
             if (username == null || username.isEmpty()) {
+                log.error("无法从 Token 中提取用户名");
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 response.setContentType("application/json;charset=UTF-8");
                 response.getWriter().write("{\"error\": \"Invalid token\"}");
@@ -89,7 +92,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             // ========== 第三步：查询数据库获取用户信息 ==========
             UserPO user = userMapper.findByUsername(username);
-
+            log.info("查询数据库获取用户：{}", username);
+            log.info("用户是否存在：{}", user != null);
+            if (user != null) {
+                log.info("用户的 JWT Secret: {}", user.getJwtSecret() != null ? (user.getJwtSecret().substring(0, 10) + "...") : "null");
+            }
             if (user == null) {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 response.setContentType("application/json;charset=UTF-8");
@@ -102,7 +109,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 // 使用用户的 jwtSecret 验证 Token
                 // 如果用户重新登录，jwtSecret 会变化，旧 Token 将验证失败
+                log.info("开始验证 Token 签名...");
                 userValid = jwtUtil.validateToken(token, user.getJwtSecret());
+                log.info("Token 验证结果：{}", userValid ? "成功" : "失败");
             } catch (Exception e) {
                 // 仅记录错误类型，不暴露详细信息（安全性考虑）
                 log.error("JWT 用户密钥验证失败", e);

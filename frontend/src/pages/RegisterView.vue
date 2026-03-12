@@ -197,7 +197,7 @@
 <script setup>
 import { ref, onMounted, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from '@/utils/request'
+import request from '@/utils/request'
 
 const router = useRouter()
 const loading = ref(false)
@@ -399,7 +399,7 @@ const handleRegister = async () => {
       password: form.value.password,
       confirmPassword: form.value.confirmPassword,
       gender: form.value.gender,
-      birthday: form.value.birthday + 'T00:00:00',
+      birthday: form.value.birthday,
       age: Number(form.value.age),
       height: form.value.height,
       weight: Number(form.value.weight),

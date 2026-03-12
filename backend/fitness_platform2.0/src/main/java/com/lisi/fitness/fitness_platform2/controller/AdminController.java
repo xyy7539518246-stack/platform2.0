@@ -6,10 +6,7 @@ import com.lisi.fitness.fitness_platform2.constant.enums.RoleEnum;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.AdminAddRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.AdminFitnessPlanPageRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserPageRequest;
-import com.lisi.fitness.fitness_platform2.entity.DTO.response.AdminFitnessPlanItemResponse;
-import com.lisi.fitness.fitness_platform2.entity.DTO.response.AdminFitnessPlanPageResponse;
-import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
-import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserPageResponse;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.*;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.service.FitnessPlanService;
 import com.lisi.fitness.fitness_platform2.service.UserService;
@@ -45,30 +42,34 @@ public class AdminController {
      */
     @PostMapping("/add")
     public Result<Boolean> addAdmin(HttpServletRequest request, @RequestBody @Validated AdminAddRequest requestDTO) {
-        log.info("=== 收到管理员添加请求 ===");
-        log.info("adminUsername: {}", requestDTO.getUsername());
-        log.info("adminPhone: {}", UserLoginResponse.maskPhone(requestDTO.getPhone()));
 
         String errorMessage = authUtil.validateAdminPermission(request);
         if (errorMessage != null) {
+            log.warn("添加管理员失败：权限校验不通过 - {}", errorMessage);
             return Result.fail(errorMessage);
         }
 
         if (!requestDTO.getPassword().equals(requestDTO.getConfirmPassword())) {
+//            log.warn("添加管理员失败：两次密码不一致 - 用户名：{}", requestDTO.getUsername());
             return Result.fail("两次输入的密码不一致");
         }
 
         UserPO admin = new UserPO();
         BeanUtils.copyProperties(requestDTO, admin);
 
-        boolean success = userService.addAdmin(admin);
 
-        if (success) {
-            log.info("管理员 {} 成功添加新管理员 {}", authUtil.getCurrentUserId(request), requestDTO.getUsername());
-            return Result.success(true);
-        } else {
-            log.error("管理员 {} 添加新管理员失败", authUtil.getCurrentUserId(request));
-            return Result.fail("添加失败");
+        try {
+            boolean success = userService.addAdmin(admin);
+            if (success) {
+//                log.info("管理员 {} 成功添加新管理员 {}", authUtil.getCurrentUserId(request), requestDTO.getUsername());
+                return Result.success(true);
+            } else {
+//                log.error("添加管理员失败：userService.addAdmin 返回 false - 用户名：{}", requestDTO.getUsername());
+                return Result.fail("添加失败：用户名/手机号已存在或数据库操作异常");
+            }
+        } catch (Exception e) {
+//            log.error("添加管理员异常 - 用户名：{}", requestDTO.getUsername(), e);
+            return Result.fail("添加失败：" + e.getMessage());
         }
     }
 
@@ -95,6 +96,42 @@ public class AdminController {
             return Result.success(response);
         } catch (Exception e) {
             log.error("分页查询用户列表失败", e);
+            return Result.fail("查询失败：" + e.getMessage());
+        }
+    }
+    /**
+     * 根据 ID 查询用户详情
+     * 管理员权限：可以查询任意用户详情
+     */
+    @GetMapping("/user/{userId}")
+    public Result<AdminUserDetailResponse> getUserDetail(
+            HttpServletRequest request,
+            @PathVariable Long userId) {
+
+        log.info("=== 收到管理员查询用户详情请求 ===");
+        log.info("userId: {}", userId);
+
+        // 1. 验证管理员权限
+        String errorMessage = authUtil.validateAdminPermission(request);
+        if (errorMessage != null) {
+            log.warn("管理员权限验证失败：{}", errorMessage);
+            return Result.fail(errorMessage);
+        }
+
+        try {
+            // 2. 调用业务逻辑查询用户详情
+            AdminUserDetailResponse response = userService.getUserDetail(userId);
+
+            log.info("管理员查询用户详情成功：userId={}, username={}",
+                    response.getUserId(), response.getUsername());
+
+            return Result.success(response);
+
+        } catch (IllegalArgumentException e) {
+            log.error("管理员查询用户详情失败：{}", e.getMessage());
+            return Result.fail(e.getMessage());
+        } catch (Exception e) {
+            log.error("管理员查询用户详情异常", e);
             return Result.fail("查询失败：" + e.getMessage());
         }
     }
@@ -144,4 +181,5 @@ public class AdminController {
             return Result.fail("查询失败：" + e.getMessage());
         }
     }
+
 }

@@ -75,24 +75,38 @@ public class AuthUtil {
      * @return 验证通过返回 null，否则返回错误消息
      */
     public String validateAdminPermission(HttpServletRequest request) {
+        log.info("=== 开始验证管理员权限 ===");
+
+        Boolean authenticated = (Boolean) request.getAttribute("authenticated");
+        log.info("authenticated 属性：{}", authenticated);
+
         if (!isAuthenticated(request)) {
+            log.warn("用户未认证");
             return "未认证，请先登录";
         }
 
         Long userId = getCurrentUserId(request);
+        log.info("当前用户 ID: {}", userId);
+
         if (userId == null) {
+            log.warn("无法获取当前用户 ID");
             return "无法获取当前用户 ID";
         }
 
         UserPO user = getCurrentUser(request);
+        log.info("当前用户信息：username={}, role={}", user != null ? user.getUsername() : "null", user != null ? user.getRole() : "null");
+
         if (user == null) {
+            log.warn("当前用户不存在");
             return "当前用户不存在";
         }
 
         if (user.getRole() != RoleEnum.ADMIN) {
+            log.warn("用户 {} 不是管理员角色", user.getUsername());
             return "权限不足，只有管理员才能执行此操作";
         }
 
+        log.info("管理员权限验证通过");
         return null;
     }
 }

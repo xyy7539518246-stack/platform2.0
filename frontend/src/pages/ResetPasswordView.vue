@@ -52,27 +52,28 @@
         <span class="error-tip" v-if="hasError && !validateConfirmPwd()">两次输入的新密码不一致</span>
       </div>
 
-      <!-- 重置按钮 -->
+     <!-- 重置按钮 -->
       <button type="submit" :disabled="loading" class="reset-btn">
         {{ loading ? '重置中...' : '重置密码' }}
       </button>
     </form>
 
-    <!-- 返回登录链接 -->
+    <!-- 忘记密码链接 -->
     <div class="login-link">
-      想起密码了？<router-link to="/login">返回登录</router-link>
+      忘记密码？<router-link to="/user/forget-password">找回密码</router-link>
     </div>
   </div>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue'
+<script setup>import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from '@/utils/request' // 复用封装的Axios
+import { ElMessage } from 'element-plus'
+import request from '@/utils/request'
 
 const router = useRouter()
 const loading = ref(false)
 const hasError = ref(false)
+const isLoggedIn = ref(false)
 
 // 表单数据（对接后端reset-password接口）
 const form = ref({
@@ -82,12 +83,19 @@ const form = ref({
   confirmPassword: ''// 确认新密码
 })
 
-// 未登录用户自动跳登录页（重置密码需要登录状态）
+// 检查登录状态
 onMounted(() => {
   const token = localStorage.getItem('token') || sessionStorage.getItem('token')
-  if (!token) {
-    alert('请先登录后再重置密码')
-    router.push('/login')
+  const userId = localStorage.getItem('userId') || sessionStorage.getItem('userId')
+  
+  if (token && userId) {
+    isLoggedIn.value = true
+    // 已登录状态，自动填充账号为当前用户
+    form.value.account = localStorage.getItem('username') || ''
+  } else {
+    isLoggedIn.value = false
+    // 未登录状态，提示用户
+    ElMessage.warning('请先登录或输入账号找回密码')
   }
 })
 
@@ -121,6 +129,9 @@ const handleResetPassword = async () => {
       oldPassword: form.value.oldPassword,
       newPassword: form.value.newPassword
     })
+    
+    ElMessage.success('密码重置成功！')
+
 
     alert('密码重置成功！请重新登录')
     // 清空旧Token，跳登录页
