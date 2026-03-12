@@ -49,9 +49,9 @@
               clearable
               style="width: 120px"
             >
-              <el-option label="男" value="MALE" />
-              <el-option label="女" value="FEMALE" />
-              <el-option label="未知" value="UNKNOWN" />
+              <el-option label="男" value="男" />
+              <el-option label="女" value="女" />
+              <el-option label="未知" value="未知" />
             </el-select>
           </el-form-item>
 
@@ -275,9 +275,9 @@
               v-model="editFormData.gender"
               placeholder="请选择性别"            style="width: 100%"
           >
-            <el-option label="男" value="MALE" />
-            <el-option label="女" value="FEMALE" />
-            <el-option label="未知" value="UNKNOWN" />
+            <el-option label="男" value="男" />
+            <el-option label="女" value="女" />
+            <el-option label="未知" value="未知" />
           </el-select>
         </el-form-item>
 
@@ -373,11 +373,11 @@ import request from '@/utils/request'
 
 const router = useRouter()
 
-// 搜索表单
 const searchForm = reactive({
   username: '',
   phone: '',
   gender: '',
+  role: '',
   pageNum: 1,
   pageSize: 10
 })
@@ -437,34 +437,6 @@ onMounted(() => {
   loadData()
 })
 
-// 加载数据
-const loadData = async () => {
-  loading.value = true
-  try {
-    const params = {
-      pageNum: pagination.pageNum,
-      pageSize: pagination.pageSize,
-      ...searchForm
-    }
-    const res = await request({
-      url: '/admin/user/list',
-      method: 'GET',
-      params
-    })
-    if (res.code === '200' || res.code === 200) {
-      tableData.value = res.data.records
-      pagination.total = res.data.total
-    } else {
-      ElMessage.error(res.message || '加载数据失败')
-    }
-  } catch (error) {
-    console.error('加载数据失败:', error)
-    ElMessage.error('加载数据失败')
-  } finally {
-    loading.value = false
-  }
-}
-
 // 搜索
 const handleSearch = () => {
   pagination.pageNum = 1
@@ -492,7 +464,41 @@ const handlePageChange = (page) => {
   pagination.pageNum = page
   loadData()
 }
-
+// 加载数据
+const loadData = async () => {
+  loading.value = true
+  try {
+    const params = {
+      pageNum: pagination.pageNum,
+      pageSize: pagination.pageSize,
+      username: searchForm.username,
+      phone: searchForm.phone,
+      gender: searchForm.gender || undefined,  // 直接使用英文值
+      role: searchForm.role || undefined
+    }
+    
+    console.log('请求参数:', params)  // 添加调试日志
+    
+    const res = await request({
+      url: '/admin/user/list',
+      method: 'GET',
+      params
+    })
+    console.log('响应数据:', res)  // 添加调试日志
+    if (res.code === '200' || res.code === 200) {
+      tableData.value = res.data.records
+      pagination.total = res.data.total
+      console.log('表格数据:', tableData.value)  // 添加调试日志
+    } else {
+      ElMessage.error(res.message || '加载数据失败')
+    }
+  } catch (error) {
+    console.error('加载数据失败:', error)
+    ElMessage.error('加载数据失败')
+  } finally {
+    loading.value = false
+  }
+}
 // 查看
 const handleView = async (row) => {
   try {
@@ -573,12 +579,13 @@ const handleEditDialogClosed = () => {
 
 // 获取性别文本
 const getGenderText = (gender) => {
+  // 如果是英文，转换为中文
   const texts = {
     'MALE': '男',
     'FEMALE': '女',
     'UNKNOWN': '未知'
   }
-  return texts[gender] || '未知'
+  return texts[gender] || gender || '未知'
 }
 
 // 获取性别标签类型
