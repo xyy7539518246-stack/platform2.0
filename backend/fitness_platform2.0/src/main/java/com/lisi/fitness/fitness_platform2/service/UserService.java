@@ -3,6 +3,7 @@ package com.lisi.fitness.fitness_platform2.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserPageRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.AdminUserDetailResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanSummaryResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
@@ -41,4 +42,11 @@ public interface UserService extends IService<UserPO> {
      * 发送验证码
      */
     boolean forgotPassword(String account, String newPassword);
+    /**
+     * 根据 ID 查询用户详情（管理员专用）
+     * @param userId 用户 ID
+     * @return 用户详情
+     */
+    AdminUserDetailResponse getUserDetail(Long userId);
+
 }

@@ -6,10 +6,7 @@ import com.lisi.fitness.fitness_platform2.constant.enums.RoleEnum;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.AdminAddRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.AdminFitnessPlanPageRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserPageRequest;
-import com.lisi.fitness.fitness_platform2.entity.DTO.response.AdminFitnessPlanItemResponse;
-import com.lisi.fitness.fitness_platform2.entity.DTO.response.AdminFitnessPlanPageResponse;
-import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
-import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserPageResponse;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.*;
 import com.lisi.fitness.fitness_platform2.entity.PO.UserPO;
 import com.lisi.fitness.fitness_platform2.service.FitnessPlanService;
 import com.lisi.fitness.fitness_platform2.service.UserService;
@@ -103,6 +100,42 @@ public class AdminController {
         }
     }
     /**
+     * 根据 ID 查询用户详情
+     * 管理员权限：可以查询任意用户详情
+     */
+    @GetMapping("/user/{userId}")
+    public Result<AdminUserDetailResponse> getUserDetail(
+            HttpServletRequest request,
+            @PathVariable Long userId) {
+
+        log.info("=== 收到管理员查询用户详情请求 ===");
+        log.info("userId: {}", userId);
+
+        // 1. 验证管理员权限
+        String errorMessage = authUtil.validateAdminPermission(request);
+        if (errorMessage != null) {
+            log.warn("管理员权限验证失败：{}", errorMessage);
+            return Result.fail(errorMessage);
+        }
+
+        try {
+            // 2. 调用业务逻辑查询用户详情
+            AdminUserDetailResponse response = userService.getUserDetail(userId);
+
+            log.info("管理员查询用户详情成功：userId={}, username={}",
+                    response.getUserId(), response.getUsername());
+
+            return Result.success(response);
+
+        } catch (IllegalArgumentException e) {
+            log.error("管理员查询用户详情失败：{}", e.getMessage());
+            return Result.fail(e.getMessage());
+        } catch (Exception e) {
+            log.error("管理员查询用户详情异常", e);
+            return Result.fail("查询失败：" + e.getMessage());
+        }
+    }
+    /**
      * 分页查询所有用户健身计划
      * 支持分页筛选，JWT 过滤器校验令牌有效性及 role=admin 权限
      * 仅查询不可修改/创建
@@ -148,4 +181,5 @@ public class AdminController {
             return Result.fail("查询失败：" + e.getMessage());
         }
     }
+
 }

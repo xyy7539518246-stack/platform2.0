@@ -7,10 +7,7 @@ import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.RoleEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.StatusEnum;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.UserPageRequest;
-import com.lisi.fitness.fitness_platform2.entity.DTO.response.DietPlanDetailResponse;
-import com.lisi.fitness.fitness_platform2.entity.DTO.response.ExerciseActionDetailResponse;
-import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanSummaryResponse;
-import com.lisi.fitness.fitness_platform2.entity.DTO.response.UserLoginResponse;
+import com.lisi.fitness.fitness_platform2.entity.DTO.response.*;
 import com.lisi.fitness.fitness_platform2.entity.PO.DietPlanPO;
 import com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO;
 import com.lisi.fitness.fitness_platform2.entity.PO.FitnessPlanPO;
@@ -655,4 +652,31 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
                 })
                 .collect(Collectors.toList());
     }
+    @Override
+    public AdminUserDetailResponse getUserDetail(Long userId) {
+        // 1. 查询用户
+        UserPO user = this.getById(userId);
+        if (user == null) {
+            throw new IllegalArgumentException("用户不存在");
+        }
+
+        // 2. 转换为响应 DTO
+        return AdminUserDetailResponse.builder()
+                .userId(user.getUserId())
+                .username(user.getUsername())
+                .phone(user.getPhone())
+                .email(user.getEmail())
+                .gender(user.getGender() != null ? user.getGender().name() : null)
+                .age(user.getAge())
+                .birthday(user.getBirthday() != null ? user.getBirthday().toString() : null)
+                .height(user.getHeight())
+                .weight(user.getWeight())
+                .grade(user.getGrade() != null ? user.getGrade().name() : null)
+                .fitnessGoal(user.getFitnessGoal())
+                .role(user.getRole() != null ? user.getRole().name() : null)
+                .createTime(user.getRegisterTime())
+                .updateTime(user.getLoginTime())
+                .build();
+    }
+
 }
