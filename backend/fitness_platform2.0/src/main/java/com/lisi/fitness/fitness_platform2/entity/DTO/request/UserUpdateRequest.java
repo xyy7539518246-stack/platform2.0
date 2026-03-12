@@ -1,10 +1,14 @@
 package com.lisi.fitness.fitness_platform2.entity.DTO.request;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.OptBoolean;
 import com.lisi.fitness.fitness_platform2.constant.enums.GenderEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
 import lombok.Data;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import javax.validation.constraints.*;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -19,7 +23,9 @@ public class UserUpdateRequest {
     private Integer age;
 
     @Past(message = "生日必须在当前日期之前")
-    private LocalDateTime birthday;
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    @JsonFormat(pattern = "yyyy-MM-dd", timezone = "Asia/Shanghai")
+    private LocalDate birthday;
 
     @NotNull(message = "性别不能为空")
     private GenderEnum gender;

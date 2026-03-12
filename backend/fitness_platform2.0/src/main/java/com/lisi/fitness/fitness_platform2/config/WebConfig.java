@@ -32,8 +32,8 @@ public class WebConfig {
                 "/user/token/refresh",
                 "/fitnessplan/*",
                 "/admin/*",
-                "/dietplan/*",
-                "/exerciseaction/*"
+                "/diet-plan/*",
+                "/exercise-action/*"
         );
 
         // 设置优先级（数字越小优先级越高）

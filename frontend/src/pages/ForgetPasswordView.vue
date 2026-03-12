@@ -77,16 +77,18 @@
 </template>
 
 <script setup>
-import { ref, reactive, onUnmounted } from 'vue'
+import { ref, reactive, onUnmounted ,onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import axios from '@/utils/request'
+import request from '@/utils/request'
 
 const router = useRouter()
 const loading = ref(false)
 const hasError = ref(false)
 const countdown = ref(0)
+const isLoggedIn = ref(false)
 let countdownTimer = null
+
 
 // 表单数据
 const form = reactive({
@@ -96,7 +98,21 @@ const form = reactive({
   confirmPassword: ''
 })
 
-// 验证账号
+// 检查登录状态
+onMounted(() => {
+  const token = localStorage.getItem('token') || sessionStorage.getItem('token')
+  const userId = localStorage.getItem('userId') || sessionStorage.getItem('userId')
+  
+  if (token && userId) {
+    isLoggedIn.value = true
+    // 已登录状态，自动填充账号为当前用户
+    form.account = localStorage.getItem('username') || ''
+    ElMessage.info('已登录状态，可以直接找回密码')
+  } else {
+    isLoggedIn.value = false
+    ElMessage.warning('未登录状态，找回密码后需要重新登录')
+  }
+})// 验证账号
 const validateAccount = () => {
   if (!form.account || form.account.trim() === '') {
     hasError.value = true
@@ -135,7 +151,7 @@ const handleSendCode = async () => {
   }
 
   try {
-    await axios.post('/user/send-code', {
+    await request.post('/user/send-code', {
       account: form.account,
       type: 'FORGOT_PASSWORD'
     })
@@ -162,21 +178,31 @@ const handleResetPassword = async () => {
   loading.value = true
 
   try {
-    await axios.post('/user/forgot-password', {
+    await request.post('/user/forgot-password', {
       account: form.account,
       verificationCode: form.verificationCode,
       newPassword: form.newPassword,
       confirmPassword: form.confirmPassword
     })
 
-    ElMessage.success('密码找回成功！请重新登录')
-    router.push('/login')
+    ElMessage.success('密码找回成功！')
+    
+    // 如果未登录，跳转到登录页
+    if (!isLoggedIn.value) {
+      ElMessage.success('请重新登录')
+      router.push('/login')
+    } else {
+      // 已登录，跳转到个人中心
+      ElMessage.success('密码已更新，请牢记新密码')
+      router.push('/profile')
+    }
   } catch (error) {
     ElMessage.error(error.response?.data?.msg || '找回密码失败')
   } finally {
     loading.value = false
   }
 }
+
 
 // 组件销毁时清理定时器
 onUnmounted(() => {

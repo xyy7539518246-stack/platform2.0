@@ -2,6 +2,8 @@ package com.lisi.fitness.fitness_platform2.entity.PO;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.OptBoolean;
 import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
 import com.lisi.fitness.fitness_platform2.handler.CommonEnumTypeHandler;
 import lombok.Data;
@@ -13,10 +15,12 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.lisi.fitness.fitness_platform2.constant.enums.RoleEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.GenderEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.StatusEnum;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import javax.annotation.PostConstruct;
 import javax.validation.constraints.*;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -57,8 +61,9 @@ public class UserPO implements Serializable {
      * 生日
      */
     @TableField("birthday")
-    @Past(message = "生日必须在当前日期之前")
-    private LocalDateTime birthday;
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    @JsonFormat(pattern = "yyyy-MM-dd", timezone = "Asia/Shanghai")
+    private LocalDate birthday;
 
     /**
      * 性别（男/女/未知）

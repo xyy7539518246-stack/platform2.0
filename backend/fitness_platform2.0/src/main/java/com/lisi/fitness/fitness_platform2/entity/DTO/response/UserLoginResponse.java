@@ -1,5 +1,6 @@
 package com.lisi.fitness.fitness_platform2.entity.DTO.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.lisi.fitness.fitness_platform2.constant.enums.GenderEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.GradeEnum;
 import com.lisi.fitness.fitness_platform2.constant.enums.RoleEnum;
@@ -94,6 +95,7 @@ public class UserLoginResponse {
     /**
      * 过期时间
      */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "Asia/Shanghai")
     private LocalDateTime expirationTime;
 
     /**
