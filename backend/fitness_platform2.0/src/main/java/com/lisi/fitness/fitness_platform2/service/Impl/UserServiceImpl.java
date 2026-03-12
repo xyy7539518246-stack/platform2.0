@@ -486,6 +486,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
      * @param request 分页查询参数
      * @return 分页结果
      */
+    // ... existing code ...
+
     @Override
     public Page<UserPO> pageUsers(UserPageRequest request) {
         if (request == null) {
@@ -517,21 +519,36 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
             if (!"user".equals(role) && !"admin".equals(role)) {
                 throw new IllegalArgumentException("无效的角色参数，仅允许 user 或 admin");
             }
-            queryWrapper.eq("role", role);
+            queryWrapper.eq("role", role.toUpperCase());
         }
 
         if (request.getGender() != null && !request.getGender().trim().isEmpty()) {
             String gender = request.getGender();
-            if (!"男".equals(gender) && !"女".equals(gender) && !"未知".equals(gender)) {
-                throw new IllegalArgumentException("无效的性别参数，仅允许 男、女 或 未知");
+            String dbGender;
+
+            // 支持枚举名（MALE/FEMALE/UNKNOWN）和中文（男/女/未知）两种格式
+            if ("MALE".equals(gender) || "男".equals(gender)) {
+                dbGender = "男";
+            } else if ("FEMALE".equals(gender) || "女".equals(gender)) {
+                dbGender = "女";
+            } else if ("UNKNOWN".equals(gender) || "未知".equals(gender)) {
+                dbGender = "未知";
+            } else {
+                throw new IllegalArgumentException("无效的性别参数，仅允许 MALE/男、FEMALE/女 或 UNKNOWN/未知");
             }
-            queryWrapper.eq("gender", gender);
+            queryWrapper.eq("gender", dbGender);
         }
 
         if (request.getStatus() != null && !request.getStatus().trim().isEmpty()) {
             String status = request.getStatus();
-            if (!"正常".equals(status) && !"锁定".equals(status) && !"禁用".equals(status)) {
-                throw new IllegalArgumentException("无效的状态参数，仅允许 正常、锁定 或 禁用");
+            if ("NORMAL".equals(status) || "正常".equals(status)) {
+                status = "正常";
+            } else if ("LOCKED".equals(status) || "锁定".equals(status)) {
+                status = "锁定";
+            } else if ("DISABLED".equals(status) || "禁用".equals(status)) {
+                status = "禁用";
+            } else {
+                throw new IllegalArgumentException("无效的状态参数，仅允许 NORMAL/正常、LOCKED/锁定 或 DISABLED/禁用");
             }
             queryWrapper.eq("status", status);
         }
@@ -542,6 +559,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
 
         return baseMapper.selectPage(page, queryWrapper);
     }
+
+    // ... existing code ...
+
     /**
      * 查询用户的健身计划列表（按 planOrder 排序）
      */
