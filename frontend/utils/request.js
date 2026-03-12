@@ -2,30 +2,33 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 
 const service = axios.create({
-  baseURL: 'http://localhost:8080',
-  timeout: 10000
+  baseURL: 'http://localhost:8080', // 后端地址
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json;charset=utf-8'
+  }
 })
 
-// 2. 请求拦截器（修复：去除可能存在的 Bearer 前缀）
-request.interceptors.request.use(
+// 请求拦截器：强制携带 Token（核心修复）
+service.interceptors.request.use(
   config => {
-    let token = localStorage.getItem('token')
+    // 优先读 sessionStorage（你当前的存储位置），再读 localStorage
+    const token = sessionStorage.getItem('token') || localStorage.getItem('token')
+    console.log('🔍 读取到的 Token:', token) // 调试日志
+
     if (token) {
-      // 如果 token 已经包含 Bearer 前缀，去掉它
-      if (token.startsWith('Bearer ')) {
-        token = token.substring(7)
-      }
-      // 统一添加 Bearer 前缀
-      config.headers.Authorization = `Bearer ${token}`
+      // 统一拼接成 Bearer 格式（和后端解析逻辑对齐）
+      config.headers['Authorization'] = `Bearer ${token}`
+      console.log('✅ 请求头 Authorization:', config.headers.Authorization)
+    } else {
+      console.warn('❌ 未读取到 Token')
     }
     return config
   },
-  error => {
-    return Promise.reject(error)
-  }
+  error => Promise.reject(error)
 )
 
-// 响应拦截
+// 响应拦截器
 service.interceptors.response.use(
   response => response.data,
   error => {

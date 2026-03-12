@@ -18,6 +18,8 @@ const NotFoundView = () => import('../pages/error/NotFoundView.vue')
 const PlanGenerate = () => import('../pages/fitness/PlanGenerate.vue')
 const PlanList = () => import('../pages/fitness/PlanList.vue')
 const PlanDetail = () => import('../pages/fitness/PlanDetail.vue')
+// 动作管理页面
+const ExerciseActionManage = () => import('../pages/admin/ExerciseActionManage.vue')
 
 const routes = [
   {
@@ -126,6 +128,12 @@ const routes = [
     component: PlanDetail,
     meta: { requiresAuth: true },
     props: true
+  },
+  {
+    path: '/admin/exercise-actions',
+    name: 'exerciseActionManage',
+    component: ExerciseActionManage,
+    meta: { requiresAuth: true, requiresAdmin: true }
   },
   {
     path: '/:pathMatch(.*)*',
