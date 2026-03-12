@@ -231,7 +231,7 @@ const recommendPlans = ref([
     effect: '缓解疼痛、改善体态、恢复关节功能',
     muscles: '核心肌群、肩颈肌群、腰背肌群',
     equipment: '瑜伽垫、泡沫轴、筋膜球',
-    imageUrl: 'https://picsum.photos/id/3/600/400'
+    imageUrl: 'src/assets/images/康复计划·.png'
   }
 ])
 

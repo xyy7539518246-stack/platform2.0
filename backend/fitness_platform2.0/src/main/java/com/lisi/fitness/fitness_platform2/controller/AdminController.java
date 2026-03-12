@@ -45,30 +45,34 @@ public class AdminController {
      */
     @PostMapping("/add")
     public Result<Boolean> addAdmin(HttpServletRequest request, @RequestBody @Validated AdminAddRequest requestDTO) {
-        log.info("=== 收到管理员添加请求 ===");
-        log.info("adminUsername: {}", requestDTO.getUsername());
-        log.info("adminPhone: {}", UserLoginResponse.maskPhone(requestDTO.getPhone()));
 
         String errorMessage = authUtil.validateAdminPermission(request);
         if (errorMessage != null) {
+            log.warn("添加管理员失败：权限校验不通过 - {}", errorMessage);
             return Result.fail(errorMessage);
         }
 
         if (!requestDTO.getPassword().equals(requestDTO.getConfirmPassword())) {
+//            log.warn("添加管理员失败：两次密码不一致 - 用户名：{}", requestDTO.getUsername());
             return Result.fail("两次输入的密码不一致");
         }
 
         UserPO admin = new UserPO();
         BeanUtils.copyProperties(requestDTO, admin);
 
-        boolean success = userService.addAdmin(admin);
 
-        if (success) {
-            log.info("管理员 {} 成功添加新管理员 {}", authUtil.getCurrentUserId(request), requestDTO.getUsername());
-            return Result.success(true);
-        } else {
-            log.error("管理员 {} 添加新管理员失败", authUtil.getCurrentUserId(request));
-            return Result.fail("添加失败");
+        try {
+            boolean success = userService.addAdmin(admin);
+            if (success) {
+//                log.info("管理员 {} 成功添加新管理员 {}", authUtil.getCurrentUserId(request), requestDTO.getUsername());
+                return Result.success(true);
+            } else {
+//                log.error("添加管理员失败：userService.addAdmin 返回 false - 用户名：{}", requestDTO.getUsername());
+                return Result.fail("添加失败：用户名/手机号已存在或数据库操作异常");
+            }
+        } catch (Exception e) {
+//            log.error("添加管理员异常 - 用户名：{}", requestDTO.getUsername(), e);
+            return Result.fail("添加失败：" + e.getMessage());
         }
     }
 
