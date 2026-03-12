@@ -17,6 +17,11 @@ const ProfileView = () => import('../pages/ProfileView.vue') // 个人中心页�
 // 后续新增404页面（先占位，后面创建即可）
 const NotFoundView = () => import('../pages/error/NotFoundView.vue')
 
+// 新增：健身计划模块页面懒加载导入（核心新增）
+const PlanGenerate = () => import('../pages/fitness/PlanGenerate.vue')
+const PlanList = () => import('../pages/fitness/PlanList.vue')
+const PlanDetail = () => import('../pages/fitness/PlanDetail.vue')
+
 const routes = [
   // 公开路由（无需登录）
   {
@@ -90,6 +95,28 @@ const routes = [
     component: ProfileView,
     meta: { requiresAuth: true } // 标记需要登录
   },
+
+  // 新增：健身计划模块路由（核心新增，放在个人中心后、404前）
+  {
+    path: '/fitness/generate',
+    name: 'PlanGenerate',
+    component: PlanGenerate,
+    meta: { requiresAuth: true, title: '生成健身计划' }
+  },
+  {
+    path: '/fitness/list',
+    name: 'PlanList',
+    component: PlanList,
+    meta: { requiresAuth: true, title: '我的健身计划' }
+  },
+  {
+    path: '/fitness/detail/:planId', // 动态路由：planId为计划ID
+    name: 'PlanDetail',
+    component: PlanDetail,
+    meta: { requiresAuth: true, title: '计划详情' },
+    props: true // 接收路由参数
+  },
+
   // 404错误路由（必须放在最后）
   {
     path: '/:pathMatch(.*)*',
