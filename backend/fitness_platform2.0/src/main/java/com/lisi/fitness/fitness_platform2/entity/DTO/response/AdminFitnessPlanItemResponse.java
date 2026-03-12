@@ -1,5 +1,6 @@
 package com.lisi.fitness.fitness_platform2.entity.DTO.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.lisi.fitness.fitness_platform2.constant.enums.PlanStatusEnum;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -61,21 +62,25 @@ public class AdminFitnessPlanItemResponse {
     /**
      * 计划开始时间
      */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "Asia/Shanghai")
     private LocalDateTime startTime;
 
     /**
      * 计划结束时间
      */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "Asia/Shanghai")
     private LocalDateTime endTime;
 
     /**
      * 创建时间
      */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "Asia/Shanghai")
     private LocalDateTime createTime;
 
     /**
      * 更新时间
      */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "Asia/Shanghai")
     private LocalDateTime updateTime;
 
     /**

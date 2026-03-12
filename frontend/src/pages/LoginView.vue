@@ -49,10 +49,11 @@
   </div>
 </template>
 
-<script setup>import { ref, reactive } from 'vue'
+<script setup>
+import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import axios from '@/utils/request'
+import request from '@/utils/request' // 🔥 修复：导入名改为request，与实例一致
 
 const router = useRouter()
 const loading = ref(false)
@@ -77,14 +78,14 @@ const validateUsername = () => {
     return false
   }
 
-    // 如果是手机号格式，验证格式
+  // 如果是手机号格式，验证格式
   const phoneRegex = /^1[3-9]\d{9}$/
   if (phoneRegex.test(form.username)) {
     errors.username = ''
     return true
   }
 
-    // 用户名验证（至少 2 个字符）
+  // 用户名验证（至少 2 个字符）
   if (form.username.length < 2) {
     errors.username = '用户名至少 2 个字符'
     return false
@@ -110,13 +111,11 @@ const validatePassword = () => {
   return true
 }
 
-
 // 清除错误
 const clearErrors = () => {
   errors.username = ''
   errors.password = ''
 }
-
 
 // 登录处理
 const handleLogin = async () => {
@@ -133,64 +132,44 @@ const handleLogin = async () => {
   loading.value = true
 
   try {
-    // 调用后端登录接口（字段名与后端一致）
-    const res = await axios.post('/user/login', {
+    // 🔥 修复：用request调用，不是axios
+    const res = await request.post('/user/login', {
       username: form.username.trim(),
       password: form.password
     })
-    // 注意：由于 request.js 的响应拦截器已经返回了 response.data
-    // 所以这里的 res 就是后端返回的 { code, msg, data }
 
     if (res.code !== 200) {
-      throw new Error(res.msg || '登录失败')
+      throw new Error(res.msg || res.message || '登录失败')
     }
 
-    // 后端返回数据结构：
-    // {
-    //   code: 200,
-    //   data: {
-    //     userId, username, phone, email, gender, role, grade, status,
-    //     age, height, weight, fitnessGoal,
-    //     token, tokenType, expirationTime
-    //   }
-    // }
-     const userData = res.data// 这才是真正的用户数据
- // 存储 Token 和用户信息（统一使用 Bearer 格式）
-    const tokenWithPrefix = `Bearer ${userData.token}`
-    
-    if (form.remember) {
-      // 记住我：存储到 localStorage（7 天）
-      localStorage.setItem('token', tokenWithPrefix)
-      localStorage.setItem('userId', userData.userId)
-      localStorage.setItem('username', userData.username)
-      localStorage.setItem('role', userData.role)
-      localStorage.setItem('expirationTime', userData.expirationTime)
-    } else {
-      // 不记住我：存储到 sessionStorage（会话结束清除）
-      sessionStorage.setItem('token', tokenWithPrefix)
-      sessionStorage.setItem('userId', userData.userId)
-      sessionStorage.setItem('username', userData.username)
-      sessionStorage.setItem('role', userData.role)
-      sessionStorage.setItem('expirationTime', userData.expirationTime)
+    // 后端返回的用户数据
+    const userData = res.data
+    if (!userData || !userData.token) {
+      throw new Error('登录失败：未获取到Token')
     }
+
+    // 存储 Token 和用户信息（只存纯Token，Bearer前缀在拦截器中统一添加）
+    const storage = form.remember ? localStorage : sessionStorage
+    storage.setItem('token', userData.token)
+    storage.setItem('userId', userData.userId || '')
+    storage.setItem('username', userData.username || '')
+    storage.setItem('role', userData.role || '')
 
     ElMessage.success('登录成功！')
 
-    // 等待存储操作完成
-    await new Promise(resolve => setTimeout(resolve, 100))
     // 根据角色跳转页面
     if (userData.role === 'ADMIN') {
       ElMessage.success('欢迎管理员')
       router.push('/admin/dashboard')
     } else {
-      router.push('/')
+      router.push('/user/home')
     }
     
   } catch (error) {
     console.error('登录失败:', error)
     
-    // 提取后端返回的错误信息
-    const errorMsg = error.response?.data?.msg || error.message || '登录失败，请检查账号和密码'
+    // 兼容不同的错误信息格式
+    const errorMsg = error.response?.data?.msg || error.response?.data?.message || error.message || '登录失败，请检查账号和密码'
     ElMessage.error(errorMsg)
     
   } finally {
@@ -199,7 +178,8 @@ const handleLogin = async () => {
 }
 </script>
 
-<style scoped>.login {
+<style scoped>
+.login {
   max-width: 420px;
   margin: 3rem auto;
   padding: 2.5rem;
@@ -286,11 +266,6 @@ input::placeholder {
   cursor: pointer;
 }
 
-.remember-checkbox input {
-  width: auto;
-  margin-right: 0.5rem;
-}
-
 .forgot-pwd {
   color: #646cff;
   text-decoration: none;
@@ -323,7 +298,6 @@ input::placeholder {
   opacity: 0.7;
 }
 
-
 .login-btn:not(:disabled):hover {
   background: linear-gradient(135deg, #535bf2 0%, #454ae6 100%);
   transform: translateY(-1px);
@@ -348,6 +322,7 @@ input::placeholder {
   margin-left: 0.5rem;
   transition: color 0.2s;
 }
+
 .register-link a:hover {
   color: #535bf2;
   text-decoration: underline;

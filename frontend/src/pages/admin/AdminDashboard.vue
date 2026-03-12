@@ -49,11 +49,11 @@
           </div>
         </div>
 
-        <div class="stat-card" @click="navigateTo('/admin/courses')">
-          <div class="stat-icon">🎯</div>
+        <div class="stat-card" @click="navigateTo('/admin/exercise-actions')">
+          <div class="stat-icon">🏋️</div>
           <div class="stat-info">
-            <h3>课程管理</h3>
-            <p>管理训练课程</p>
+            <h3>动作管理</h3>
+            <p>管理训练动作</p>
           </div>
         </div>
       </div>
