@@ -185,39 +185,32 @@ public class ExerciseActionController {
      * @param targetMuscle 目标肌群（可选，精确查询）
      * @return 分页结果（包含总记录数、总页数、当前页数据列表）
      */
+    // ... existing code ...
+
     @GetMapping("/list")
     public Result<IPage<ExerciseActionDetailResponse>> list(
-            // 分页参数，设置默认值，前端不传也能正常查询
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize,
-            // 保留原有可选查询条件
             @RequestParam(required = false) String name,
-            @RequestParam(required = false) String targetMuscle) {
+            @RequestParam(required = false) String targetMuscle,
+            @RequestParam(required = false) Integer difficulty) {  // 新增：难度参数
 
-        // 1. 构建分页对象（MyBatis-Plus 的分页插件会自动在 SQL 后添加 LIMIT 语句）
         Page<ExerciseActionPO> page = new Page<>(pageNum, pageSize);
 
-        // 2. 构建动态查询条件
         QueryWrapper<ExerciseActionPO> queryWrapper = new QueryWrapper<>();
         if (StringUtils.hasText(name)) {
-            // 名称模糊查询，例如：name LIKE '%哑铃%'
             queryWrapper.like("name", name);
         }
         if (StringUtils.hasText(targetMuscle)) {
-            // 目标肌群精确查询，例如：target_muscle = '胸大肌'
             queryWrapper.eq("target_muscle", targetMuscle);
         }
-        // 按创建时间倒序排列，最新的动作排在前面
+        if (difficulty != null) {  // 新增：难度筛选条件
+            queryWrapper.eq("difficulty", difficulty);
+        }
         queryWrapper.orderByDesc("create_time");
 
-        // 3. 执行分页查询（替换原有 list() 方法）
-        // MyBatis-Plus 会自动执行两条 SQL：
-        // - SELECT COUNT(*) FROM exercise_action WHERE ... （查询总数）
-        // - SELECT * FROM exercise_action WHERE ... LIMIT 0, 10（查询当前页数据）
         IPage<ExerciseActionPO> poPage = exerciseActionService.page(page, queryWrapper);
 
-        // 4. PO 转 DTO（保持原有转换逻辑）
-        // 使用 convert 方法批量将 PO 对象转换为响应 DTO
         IPage<ExerciseActionDetailResponse> responsePage = poPage.convert(po -> {
             ExerciseActionDetailResponse res = new ExerciseActionDetailResponse();
             BeanUtils.copyProperties(po, res);
@@ -226,6 +219,8 @@ public class ExerciseActionController {
 
         return Result.success(responsePage);
     }
+
+    // ... existing code ...
 
     /**
      * 根据目标肌群查询健身动作
@@ -251,6 +246,48 @@ public class ExerciseActionController {
                 .collect(Collectors.toList());
         return Result.success(responseList);
     }
+
+    // ======================== 【新增】按难度查询健身动作接口 ========================
+    /**
+     * 按照难度查询健身动作
+     * <p>
+     * 接口地址：/exercise-action/by-difficulty
+     * 请求方式：GET
+     * 功能描述：根据传入的难度参数（如：初级/中级/高级），查询数据库中所有符合该难度的健身动作列表
+     * 权限说明：所有已登录用户均可访问（与项目中其他查询接口权限保持一致）
+     *
+     * @param difficulty 健身动作难度（字符串类型，如 "初级"、"中级"、"高级"），必填
+     * @return 统一响应结果，包含符合条件的动作详情列表
+     */
+    @GetMapping("/by-difficulty")
+    public Result<List<ExerciseActionDetailResponse>> getByDifficulty(
+            @RequestParam(name = "difficulty", required = true) Integer difficulty
+    ) {
+        // 1. 构建查询条件（MyBatis-Plus 条件构造器）
+        QueryWrapper<ExerciseActionPO> queryWrapper = new QueryWrapper<>();
+        // 精确匹配难度字段（数据库字段名：difficulty）
+        queryWrapper.eq("difficulty", difficulty);
+        // 按创建时间倒序排列（最新创建的动作排在前面，提升用户体验）
+        queryWrapper.orderByDesc("create_time");
+
+        // 2. 执行查询（调用 Service 层的 list 方法，复用已有业务逻辑）
+        List<ExerciseActionPO> poList = exerciseActionService.list(queryWrapper);
+
+        // 3. PO 转 DTO（将持久化对象转换为前端需要的响应对象）
+        // 使用 Stream 流进行批量转换，保持与项目中其他接口一致的转换风格
+        List<ExerciseActionDetailResponse> responseList = poList.stream()
+                .map(po -> {
+                    ExerciseActionDetailResponse responseDTO = new ExerciseActionDetailResponse();
+                    // 复制 PO 对象属性到 DTO 对象（Spring 工具类，简化属性拷贝）
+                    BeanUtils.copyProperties(po, responseDTO);
+                    return responseDTO;
+                })
+                .collect(Collectors.toList());
+
+        // 4. 返回统一响应结果（使用项目封装的 Result 工具类）
+        return Result.success(responseList);
+    }
+    // ======================== 【新增】接口结束 ========================
 
     /**
      * 根据 ID 查询健身动作详情

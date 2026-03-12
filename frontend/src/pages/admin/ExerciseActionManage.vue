@@ -1,4 +1,3 @@
-NEW_FILE_CODE
 <template>
   <div class="exercise-action-page">
     <!-- 管理员导航栏 -->
@@ -27,28 +26,28 @@ NEW_FILE_CODE
         <el-form :inline="true" :model="searchForm" class="search-form">
           <el-form-item label="动作名称">
             <el-input
-              v-model="searchForm.name"
-              placeholder="请输入动作名称"
-              clearable
-              @keyup.enter="handleSearch"
+                v-model="searchForm.name"
+                placeholder="请输入动作名称"
+                clearable
+                @keyup.enter="handleSearch"
             />
           </el-form-item>
 
           <el-form-item label="目标肌群">
             <el-input
-              v-model="searchForm.targetMuscle"
-              placeholder="请输入目标肌群"
-              clearable
-              @keyup.enter="handleSearch"
+                v-model="searchForm.targetMuscle"
+                placeholder="请输入目标肌群"
+                clearable
+                @keyup.enter="handleSearch"
             />
           </el-form-item>
 
           <el-form-item label="难度等级">
             <el-select
-              v-model="searchForm.difficulty"
-              placeholder="请选择难度"
-              clearable
-              style="width: 150px"
+                v-model="searchForm.difficulty"
+                placeholder="请选择难度"
+                clearable
+                style="width: 150px"
             >
               <el-option label="初级" :value="1" />
               <el-option label="中级" :value="2" />
@@ -76,15 +75,15 @@ NEW_FILE_CODE
       <!-- 数据表格区 -->
       <div class="table-section">
         <el-table
-          :data="tableData"
-          v-loading="loading"
-          border
-          stripe
-          style="width: 100%"
-          :header-cell-style="{ background: '#f5f7fa', color: '#1e3a8a', fontWeight: 'bold' }"
+            :data="tableData"
+            v-loading="loading"
+            border
+            stripe
+            style="width: 100%"
+            :header-cell-style="{ background: '#f5f7fa', color: '#1e3a8a', fontWeight: 'bold' }"
         >
           <el-table-column prop="actionId" label="ID" width="80" align="center" />
-          
+
           <el-table-column prop="name" label="动作名称" min-width="150">
             <template #default="{ row }">
               <span class="action-name">{{ row.name }}</span>
@@ -126,23 +125,23 @@ NEW_FILE_CODE
           <el-table-column label="操作" width="280" align="center" fixed="right">
             <template #default="{ row }">
               <el-button
-                type="primary"
-                size="small"
-                @click="handleView(row)"
+                  type="primary"
+                  size="small"
+                  @click="handleView(row)"
               >
                 查看
               </el-button>
               <el-button
-                type="primary"
-                size="small"
-                @click="handleEdit(row)"
+                  type="primary"
+                  size="small"
+                  @click="handleEdit(row)"
               >
                 编辑
               </el-button>
               <el-button
-                type="danger"
-                size="small"
-                @click="handleDelete(row)"
+                  type="danger"
+                  size="small"
+                  @click="handleDelete(row)"
               >
                 删除
               </el-button>
@@ -153,13 +152,13 @@ NEW_FILE_CODE
         <!-- 分页组件 -->
         <div class="pagination-container">
           <el-pagination
-            v-model:current-page="pagination.pageNum"
-            v-model:page-size="pagination.pageSize"
-            :page-sizes="[10, 20, 50, 100]"
-            layout="total, sizes, prev, pager, next, jumper"
-            :total="pagination.total"
-            @size-change="handleSizeChange"
-            @current-change="handlePageChange"
+              v-model:current-page="pagination.pageNum"
+              v-model:page-size="pagination.pageSize"
+              :page-sizes="[10, 20, 50, 100]"
+              layout="total, sizes, prev, pager, next, jumper"
+              :total="pagination.total"
+              @size-change="handleSizeChange"
+              @current-change="handlePageChange"
           />
         </div>
       </div>
@@ -167,36 +166,36 @@ NEW_FILE_CODE
 
     <!-- 新增/编辑对话框 -->
     <el-dialog
-      v-model="dialogVisible"
-      :title="isEdit ? '编辑动作' : '新增动作'"
-      width="800px"
-      :close-on-click-modal="false"
-      @closed="handleDialogClosed"
+        v-model="dialogVisible"
+        :title="isEdit ? '编辑动作' : '新增动作'"
+        width="800px"
+        :close-on-click-modal="false"
+        @closed="handleDialogClosed"
     >
       <el-form
-        ref="formRef"
-        :model="formData"
-        :rules="formRules"
-        label-width="120px"
-        size="large"
+          ref="formRef"
+          :model="formData"
+          :rules="formRules"
+          label-width="120px"
+          size="large"
       >
         <el-divider content-position="left">📝 基本信息</el-divider>
 
         <el-form-item label="动作名称" prop="name">
           <el-input
-            v-model="formData.name"
-            placeholder="请输入动作名称（如：深蹲、卧推）"
-            clearable
-            maxlength="50"
-            show-word-limit
+              v-model="formData.name"
+              placeholder="请输入动作名称（如：深蹲、卧推）"
+              clearable
+              maxlength="50"
+              show-word-limit
           />
         </el-form-item>
 
         <el-form-item label="目标肌群" prop="targetMuscle">
           <el-select
-            v-model="formData.targetMuscle"
-            placeholder="请选择目标肌群"
-            style="width: 100%"
+              v-model="formData.targetMuscle"
+              placeholder="请选择目标肌群"
+              style="width: 100%"
           >
             <el-option label="胸部" value="胸部" />
             <el-option label="背部" value="背部" />
@@ -208,20 +207,11 @@ NEW_FILE_CODE
           </el-select>
         </el-form-item>
 
-        <el-form-item label="辅助肌群" prop="secondaryMuscle">
-          <el-input
-            v-model="formData.secondaryMuscle"
-            placeholder="请输入辅助肌群（可选）"
-            clearable
-            maxlength="100"
-          />
-        </el-form-item>
-
         <el-form-item label="难度等级" prop="difficulty">
           <el-select
-            v-model="formData.difficulty"
-            placeholder="请选择难度等级"
-            style="width: 100%"
+              v-model="formData.difficulty"
+              placeholder="请选择难度等级"
+              style="width: 100%"
           >
             <el-option label="初级" :value="1" />
             <el-option label="中级" :value="2" />
@@ -229,44 +219,52 @@ NEW_FILE_CODE
           </el-select>
         </el-form-item>
 
-        <el-form-item label="所需器械" prop="equipment">
+        <el-form-item label="辅助肌群" prop="secondaryMuscle">
           <el-input
-            v-model="formData.equipment"
-            placeholder="请输入所需器械（如：杠铃、哑铃，无器械填'无'）"
-            clearable
-            maxlength="50"
+              v-model="formData.secondaryMuscle"
+              placeholder="请输入辅助肌群（可选）"
+              clearable
+              maxlength="50"
           />
         </el-form-item>
 
-        <el-form-item label="每小时卡路里" prop="caloriesPerHour">
+        <el-form-item label="所需器械" prop="equipment">
+          <el-input
+              v-model="formData.equipment"
+              placeholder="请输入所需器械（可选）"
+              clearable
+              maxlength="50"
+          />
+        </el-form-item>
+
+        <el-form-item label="卡路里/小时" prop="caloriesPerHour">
           <el-input-number
-            v-model="formData.caloriesPerHour"
-            :min="0"
-            :max="10000"
-            :precision="1"
-            :step="10"
-            placeholder="请输入每小时消耗卡路里"
-            style="width: 100%"
+              v-model="formData.caloriesPerHour"
+              :min="0"
+              :max="10000"
+              :step="10"
+              placeholder="请输入每小时消耗卡路里"
+              style="width: 100%"
           />
         </el-form-item>
 
         <el-form-item label="动作描述" prop="description">
           <el-input
-            v-model="formData.description"
-            type="textarea"
-            :rows="4"
-            placeholder="请输入动作详细描述（执行步骤、技术要点、注意事项等）"
-            maxlength="1000"
-            show-word-limit
+              v-model="formData.description"
+              type="textarea"
+              :rows="4"
+              placeholder="请输入动作描述（可选）"
+              maxlength="1000"
+              show-word-limit
           />
         </el-form-item>
 
         <el-form-item label="图片 URL" prop="imageUrl">
           <el-input
-            v-model="formData.imageUrl"
-            placeholder="请输入动作演示图片 URL（可选）"
-            clearable
-            maxlength="500"
+              v-model="formData.imageUrl"
+              placeholder="请输入图片 URL（可选）"
+              clearable
+              maxlength="500"
           />
         </el-form-item>
 
@@ -281,70 +279,58 @@ NEW_FILE_CODE
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
-          {{ submitLoading ? '提交中...' : '确定' }}
+          确定
         </el-button>
       </template>
     </el-dialog>
 
     <!-- 查看详情对话框 -->
     <el-dialog
-      v-model="viewDialogVisible"
-      title="动作详情"
-      width="900px"
+        v-model="viewDialogVisible"
+        title="动作详情"
+        width="800px"
+        :close-on-click-modal="false"
     >
-      <el-descriptions :column="2" border size="large">
-        <el-descriptions-item label="动作 ID">
-          {{ viewData.actionId }}
-        </el-descriptions-item>
-        <el-descriptions-item label="动作名称">
-          {{ viewData.name }}
-        </el-descriptions-item>
+      <el-descriptions :column="2" border>
+        <el-descriptions-item label="动作名称">{{ viewData.name }}</el-descriptions-item>
         <el-descriptions-item label="目标肌群">
           <el-tag :type="getMuscleTagType(viewData.targetMuscle)">
             {{ viewData.targetMuscle }}
           </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="辅助肌群">
-          {{ viewData.secondaryMuscle || '无' }}
         </el-descriptions-item>
         <el-descriptions-item label="难度等级">
           <el-tag :type="getDifficultyTagType(viewData.difficulty)" effect="plain">
             {{ getDifficultyText(viewData.difficulty) }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="所需器械">
-          {{ viewData.equipment || '无' }}
-        </el-descriptions-item>
-        <el-descriptions-item label="卡路里/小时">
-          {{ viewData.caloriesPerHour ? viewData.caloriesPerHour.toFixed(1) : '0' }} kcal
-        </el-descriptions-item>
+        <el-descriptions-item label="辅助肌群">{{ viewData.secondaryMuscle || '无' }}</el-descriptions-item>
+        <el-descriptions-item label="所需器械">{{ viewData.equipment || '无' }}</el-descriptions-item>
+        <el-descriptions-item label="卡路里/小时">{{ viewData.caloriesPerHour ? viewData.caloriesPerHour.toFixed(0) : '0' }} kcal</el-descriptions-item>
         <el-descriptions-item label="状态">
           <el-tag :type="viewData.status === 1 ? 'success' : 'info'">
             {{ viewData.status === 1 ? '启用' : '禁用' }}
           </el-tag>
         </el-descriptions-item>
+        <el-descriptions-item label="创建时间">{{ formatDate(viewData.createTime) }}</el-descriptions-item>
+        <el-descriptions-item label="更新时间">{{ formatDate(viewData.updateTime) }}</el-descriptions-item>
         <el-descriptions-item label="动作描述" :span="2">
-          <div class="description-content">{{ viewData.description || '暂无描述' }}</div>
+          <div class="description-content">{{ viewData.description || '无' }}</div>
         </el-descriptions-item>
-        <el-descriptions-item label="图片预览" :span="2" v-if="viewData.imageUrl">
+        <el-descriptions-item label="图片 URL" :span="2">
           <el-image
-            :src="viewData.imageUrl"
-            fit="cover"
-            style="width: 300px; height: 200px"
-            :preview-src-list="[viewData.imageUrl]"
+              v-if="viewData.imageUrl"
+              :src="viewData.imageUrl"
+              :preview-src-list="[viewData.imageUrl]"
+              fit="cover"
+              style="width: 200px; height: 150px"
           />
-        </el-descriptions-item>
-        <el-descriptions-item label="创建时间">
-          {{ formatDate(viewData.createTime) }}
-        </el-descriptions-item>
-        <el-descriptions-item label="更新时间">
-          {{ formatDate(viewData.updateTime) }}
+          <span v-else>无</span>
         </el-descriptions-item>
       </el-descriptions>
 
       <template #footer>
         <el-button @click="viewDialogVisible = false">关闭</el-button>
-        <el-button type="primary" @click="handleEditFromView">编辑此动作</el-button>
+        <el-button type="primary" @click="handleEditFromView">编辑</el-button>
       </template>
     </el-dialog>
   </div>
@@ -528,13 +514,13 @@ const handleView = async (row) => {
 // 删除
 const handleDelete = (row) => {
   ElMessageBox.confirm(
-    `确定要删除动作"${row.name}"吗？此操作不可恢复！`,
-    '警告',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    }
+      `确定要删除动作"${row.name}"吗？此操作不可恢复！`,
+      '警告',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
   ).then(async () => {
     try {
       const res = await deleteExerciseAction(row.actionId)
@@ -548,41 +534,42 @@ const handleDelete = (row) => {
       console.error('删除失败:', error)
       ElMessage.error('删除失败')
     }
-  }).catch(() => {})
+  }).catch(() => {
+    // 用户取消删除
+  })
 }
 
 // 提交表单
 const handleSubmit = async () => {
   if (!formRef.value) return
-  
-  await formRef.value.validate(async (valid) => {
-    if (!valid) return
+
+  try {
+    // 表单校验
+    const valid = await formRef.value.validate()
+    if (!valid) {
+      ElMessage.warning('请填写完整的表单信息')
+      return
+    }
 
     submitLoading.value = true
-    try {
-      const api = isEdit.value ? updateExerciseAction : createExerciseAction
-      const res = await api(formData)
-      
-      if ((res.code === '200' || res.code === 200) && res.data) {
-        ElMessage.success(isEdit.value ? '更新成功' : '添加成功')
-        dialogVisible.value = false
-        loadData()
-      } else {
-        ElMessage.error(res.message || (isEdit.value ? '更新失败' : '添加失败'))
-      }
-    } catch (error) {
-      console.error('提交失败:', error)
-      ElMessage.error(isEdit.value ? '更新失败' : '添加失败')
-    } finally {
-      submitLoading.value = false
-    }
-  })
-}
 
-// 对话框关闭后重置
-const handleDialogClosed = () => {
-  formRef.value?.resetFields()
-  resetFormData()
+    // 调用 API
+    const api = isEdit.value ? updateExerciseAction : createExerciseAction
+    const res = await api(formData)
+
+    if ((res.code === '200' || res.code === 200) && res.data) {
+      ElMessage.success(isEdit.value ? '修改成功' : '新增成功')
+      dialogVisible.value = false
+      loadData()
+    } else {
+      ElMessage.error(res.message || (isEdit.value ? '修改失败' : '新增失败'))
+    }
+  } catch (error) {
+    console.error('提交失败:', error)
+    ElMessage.error('提交失败')
+  } finally {
+    submitLoading.value = false
+  }
 }
 
 // 重置表单数据
@@ -599,18 +586,10 @@ const resetFormData = () => {
   formData.status = 1
 }
 
-// 获取肌群标签类型
-const getMuscleTagType = (muscle) => {
-  const types = {
-    '胸部': 'danger',
-    '背部': 'primary',
-    '腿部': 'success',
-    '肩部': 'warning',
-    '手臂': 'info',
-    '核心': '',
-    '臀部': 'danger'
-  }
-  return types[muscle] || ''
+// 关闭对话框后重置表单
+const handleDialogClosed = () => {
+  formRef.value?.resetFields()
+  resetFormData()
 }
 
 // 获取难度文本
@@ -631,6 +610,20 @@ const getDifficultyTagType = (difficulty) => {
     3: 'danger'
   }
   return types[difficulty] || 'info'
+}
+
+// 获取肌群标签类型
+const getMuscleTagType = (muscle) => {
+  const types = {
+    '胸部': 'danger',
+    '背部': 'primary',
+    '腿部': 'success',
+    '肩部': 'warning',
+    '手臂': 'info',
+    '核心': '',
+    '臀部': 'danger'
+  }
+  return types[muscle] || ''
 }
 
 // 格式化日期
@@ -813,3 +806,4 @@ const handleLogout = async () => {
   }
 }
 </style>
+
