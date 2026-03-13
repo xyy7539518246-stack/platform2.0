@@ -9,6 +9,10 @@
           <template v-if="isLogin">
             <router-link to="/user/home" class="nav-link">我的首页</router-link>
             <router-link to="/profile" class="nav-link">个人中心</router-link>
+            <!-- 新增一键打卡导航链接 -->
+            <router-link to="/fitness/check-in-summary" class="nav-link">
+              一键打卡
+            </router-link>
             <span class="user-name-tag">{{ username }}</span>
             <a @click.prevent="handleLogout" class="logout-btn">退出登录</a>
           </template>
@@ -39,8 +43,13 @@
           发现适合你的运动，开启健康生活
         </p>
         <div class="hero-buttons">
-          <button class="action-btn primary" @click="handleGeneratePlan">
-            📋 生成计划
+          <!-- 生成计划按钮：添加加载状态 + 禁用保护 -->
+          <button 
+            class="action-btn primary" 
+            @click="handleGeneratePlan"
+            :disabled="generatePlanLoading"
+          >
+            {{ generatePlanLoading ? '跳转中...' : '📋 生成计划' }}
           </button>
           <button class="action-btn" @click="handleCheckIn">
             ✅ 一键打卡
@@ -78,7 +87,14 @@
       <!-- 空状态提示 -->
       <div class="empty-course-tip" v-else-if="isLogin">
         <p>暂无健身计划，快去生成您的专属计划吧</p>
-        <button class="more-btn" @click="handleGeneratePlan">生成计划</button>
+        <!-- 空状态生成计划按钮：同步加载状态 -->
+        <button 
+          class="more-btn" 
+          @click="handleGeneratePlan"
+          :disabled="generatePlanLoading"
+        >
+          {{ generatePlanLoading ? '跳转中...' : '生成计划' }}
+        </button>
       </div>
       <!-- 未登录显示推荐课程 -->
       <div class="course-grid" v-else>
@@ -189,6 +205,8 @@ const router = useRouter()
 // 核心状态：登录状态判断
 const isLogin = ref(false)
 const username = ref('')
+// 新增：生成计划按钮加载状态
+const generatePlanLoading = ref(false)
 
 // 个性化欢迎语（按时间段动态切换）
 const welcomeWords = computed(() => {
@@ -333,7 +351,6 @@ const fetchRecommendedDiets = async () => {
   }
 }
 
-
 // 初始化：检查登录状态 + 获取用户名
 onMounted(() => {
   console.log('=== 页面加载，检查登录状态 ===')
@@ -358,6 +375,7 @@ onMounted(() => {
     console.log('用户未登录，不获取数据')
   }
 })
+
 // 跳转课程详情
 const goToCourseDetail = (courseId) => {
   if (!isLogin.value) {
@@ -367,6 +385,7 @@ const goToCourseDetail = (courseId) => {
   }
   router.push(`/course/${courseId}`)
 }
+
 // 跳转计划详情
 const goToPlanDetail = (planId) => {
   router.push(`/fitness/detail/${planId}`)
@@ -374,17 +393,16 @@ const goToPlanDetail = (planId) => {
 
 // 跳转动作详情
 const goToActionDetail = (actionId) => {
-  // TODO: 后续实现动作详情页
-  console.log('查看动作详情:', actionId)
-  ElMessage.info('动作详情页开发中...')
+  // 跳转到动作详情页
+  router.push(`/exercise/detail/${actionId}`)
 }
 
 // 跳转饮食详情
 const goToDietDetail = (dietId) => {
-  // TODO: 后续实现饮食详情页
-  console.log('查看饮食详情:', dietId)
-  ElMessage.info('饮食详情页开发中...')
+  // 跳转到饮食详情页
+  router.push(`/diet/detail/${dietId}`)
 }
+
 // 跳转课程列表
 const goToCourses = () => {
   router.push('/courses')
@@ -397,26 +415,61 @@ const viewAllPlans = () => {
 
 // 查看所有动作
 const viewAllActions = () => {
-  // TODO: 后续实现动作列表页
-  ElMessage.info('动作列表页开发中...')
+  // 跳转到动作列表页
+  router.push('/exercise/list')
 }
 
 // 查看所有饮食
 const viewAllDiets = () => {
-  // TODO: 后续实现饮食列表页
-  ElMessage.info('饮食列表页开发中...')
-}
-// 生成计划
-const handleGeneratePlan = () => {
-  console.log('点击生成计划')
-  // TODO: 后续实现生成计划功能
+  // 跳转到饮食列表页
+  router.push('/diet/list')
 }
 
-// 一键打卡
+// 生成计划 - 对接生成计划页面（核心优化版）
+const handleGeneratePlan = async () => {
+  console.log('=== 点击生成计划按钮 ===')
+  // 1. 未登录时提示并跳登录（携带跳转回参）
+  if (!isLogin.value) {
+    ElMessage.info('请先登录，才能生成专属健身计划')
+    // 登录后自动跳回生成计划页
+    router.push({ 
+      path: '/login', 
+      query: { redirect: '/fitness/generate' } 
+    })
+    return
+  }
+
+  // 2. 标记加载状态，防止重复点击
+  generatePlanLoading.value = true
+
+  try {
+    // 3. 改用路由name跳转（更稳定，避免路径拼写错误）
+    await router.push({ name: 'PlanGenerate' })
+    console.log('✅ 生成计划页面跳转成功')
+    ElMessage.success('即将为您生成专属健身计划')
+  } catch (error) {
+    // 4. 捕获跳转错误并提示
+    console.error('❌ 生成计划页面跳转失败:', error)
+    ElMessage.error(`跳转失败：${error.message || '请检查页面是否存在'}`)
+  } finally {
+    // 5. 无论成功失败，重置加载状态
+    generatePlanLoading.value = false
+  }
+}
+
+// 一键打卡 - 对接打卡汇总页面
 const handleCheckIn = () => {
   console.log('点击一键打卡')
-  // TODO: 后续实现打卡功能
+  // 未登录时提示登录
+  if (!isLogin.value) {
+    ElMessage.info('请先登录，才能进行打卡操作')
+    router.push('/login')
+    return
+  }
+  // 跳转到打卡汇总页面
+  router.push('/fitness/check-in-summary')
 }
+
 // 退出登录逻辑（优化提示 + 清空数据）
 const handleLogout = async () => {
   try {
@@ -631,6 +684,14 @@ const handleLogout = async () => {
   gap: 0.5rem;
 }
 
+/* 禁用状态样式 */
+.action-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
 .action-btn.primary {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
@@ -641,7 +702,7 @@ const handleLogout = async () => {
   color: #667eea;
 }
 
-.action-btn:hover {
+.action-btn:hover:not(:disabled) {
   transform: translateY(-3px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
 }
@@ -808,7 +869,13 @@ const handleLogout = async () => {
   transition: background-color 0.3s ease;
 }
 
-.more-btn:hover {
+/* 禁用状态样式 */
+.more-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.more-btn:hover:not(:disabled) {
   background-color: #535bf2;
 }
 

@@ -10,6 +10,9 @@ import AdminDashboard from '../pages/admin/AdminDashboard.vue'
 import AddAdmin from '../pages/admin/AdminAddView.vue'
 import UserHome from '../pages/user/UserHome.vue'
 
+// 新增：导入打卡汇总页组件（路径需与实际文件存放路径一致）
+import CheckInSummary from '../pages/fitness/CheckInSummary.vue'
+
 const CourseListView = () => import('../pages/CourseListView.vue')
 const CourseDetailView = () => import('../pages/CourseDetailView.vue')
 const ProfileView = () => import('../pages/ProfileView.vue')
@@ -145,6 +148,14 @@ const routes = [
     props: true
   },
 
+  // --- 新增：打卡汇总页路由（核心修复）---
+  {
+    path: '/fitness/check-in-summary',
+    name: 'CheckInSummary',
+    component: CheckInSummary,
+    meta: { requiresAuth: true } // 需要登录才能访问
+  },
+
   // --- 新增：用户端健身动作库路由 ---
   {
     path: '/exercise/list',
@@ -240,6 +251,5 @@ router.beforeEach((to, from, next) => {
 
     next()
 })
-
 
 export default router
