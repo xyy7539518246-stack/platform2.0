@@ -63,7 +63,7 @@
           <div class="info-list">
             <div class="info-item">
               <span class="label">身高：</span>
-              <span class="value">{{ userInfo.height ? userInfo.height + ' cm' : '未填写' }}</span>
+              <span class="value">{{ userInfo.height ? userInfo.height + ' m' : '未填写' }}</span>
             </div>
             <div class="info-item">
               <span class="label">体重：</span>
@@ -149,8 +149,8 @@
 
             <div class="form-row">
               <div class="form-group">
-                <label>身高 (cm)</label>
-                <input v-model.number="editForm.height" type="number" placeholder="请输入身高" min="50" max="250" />
+                <label>身高 (m)</label>
+                <input v-model.number="editForm.height" type="number" placeholder="请输入身高" min="0.1" max="3.0" />
               </div>
 
               <div class="form-group">
@@ -379,7 +379,6 @@ const getFitnessGoalText = (goal) => {
 // 计算BMI
 const calculateBMI = () => {
   if (!userInfo.value.height || !userInfo.value.weight) return ''
-  const heightM = userInfo.value.height / 100
   const bmi = (userInfo.value.weight / (heightM * heightM)).toFixed(2)
   
   // BMI范围提示
