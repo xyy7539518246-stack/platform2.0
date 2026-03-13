@@ -415,15 +415,15 @@ const handleRegister = async () => {
     const response = await request.post('/user/register', registerData)
 
     // 检查响应码
-    if (response.code === 200 && response.data !== null) {
+    if (response.code === 200) {
       alert('注册成功！请登录')
       router.push('/login')
     } else {
-      throw new Error(response.msg || '注册失败')
+      throw new Error( response.message || '注册失败')
     }
-  } catch (error) {
+  }  catch (error) {
     // 正确获取错误信息
-    const errorMsg = error.response?.data?.msg || error.message || '注册失败'
+    const errorMsg = error.response?.data?.message || error.response?.data?.msg || error.message || '注册失败'
     alert(errorMsg)
   } finally {
     loading.value = false
