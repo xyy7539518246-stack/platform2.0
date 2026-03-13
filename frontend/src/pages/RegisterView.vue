@@ -397,7 +397,7 @@ const handleRegister = async () => {
       username: form.value.username,
       phone: form.value.phone,
       password: form.value.password,
-      confirmPassword: form.value.confirmPassword,
+      confirmPassword : form.value.confirmPassword,
       gender: form.value.gender,
       birthday: form.value.birthday,
       age: Number(form.value.age),
