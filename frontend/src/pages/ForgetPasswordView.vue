@@ -71,7 +71,7 @@
 
     <!-- 返回登录链接 -->
     <div class="login-link">
-      <router-link to="/login">返回登录</router-link>
+      <router-link to="/login">返回</router-link>
     </div>
   </div>
 </template>
