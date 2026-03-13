@@ -11,11 +11,11 @@ import request from '../utils/request';
  * @returns {Promise}
  */
 export const getExerciseActionList = (params) => {
-    return request({
-        url: '/exercise-action/list',
-        method: 'GET',
-        params
-    });
+  return request({
+    url: '/exercise-action/list',
+    method: 'GET',
+    params
+  });
 };
 
 /**
@@ -24,10 +24,10 @@ export const getExerciseActionList = (params) => {
  * @returns {Promise}
  */
 export const getExerciseActionDetail = (id) => {
-    return request({
-        url: `/exercise-action/${id}`,
-        method: 'GET'
-    });
+  return request({
+    url: `/exercise-action/${id}`,
+    method: 'GET'
+  });
 };
 
 /**
@@ -36,11 +36,11 @@ export const getExerciseActionDetail = (id) => {
  * @returns {Promise}
  */
 export const createExerciseAction = (data) => {
-    return request({
-        url: '/exercise-action',
-        method: 'POST',
-        data
-    });
+  return request({
+    url: '/exercise-action',
+    method: 'POST',
+    data
+  });
 };
 
 /**
@@ -49,11 +49,11 @@ export const createExerciseAction = (data) => {
  * @returns {Promise}
  */
 export const updateExerciseAction = (data) => {
-    return request({
-        url: '/exercise-action',
-        method: 'PUT',
-        data
-    });
+  return request({
+    url: '/exercise-action',
+    method: 'PUT',
+    data
+  });
 };
 
 /**
@@ -62,10 +62,10 @@ export const updateExerciseAction = (data) => {
  * @returns {Promise}
  */
 export const deleteExerciseAction = (id) => {
-    return request({
-        url: `/exercise-action/${id}`,
-        method: 'DELETE'
-    });
+  return request({
+    url: `/exercise-action/${id}`,
+    method: 'DELETE'
+  });
 };
 
 /**
@@ -74,22 +74,9 @@ export const deleteExerciseAction = (id) => {
  * @returns {Promise}
  */
 export const getExerciseActionByMuscle = (targetMuscle) => {
-    return request({
-        url: '/exercise-action/by-muscle',
-        method: 'GET',
-        params: { targetMuscle }
-    });
-};
-
-/**
- * 按难度查询动作
- * @param {number} difficulty - 难度等级（1-初级/2-中级/3-高级）
- * @returns {Promise}
- */
-export const getExerciseActionByDifficulty = (difficulty) => {
-    return request({
-        url: '/exercise-action/by-difficulty',
-        method: 'GET',
-        params: { difficulty }
-    });
+  return request({
+    url: '/exercise-action/by-muscle',
+    method: 'GET',
+    params: { targetMuscle }
+  });
 };

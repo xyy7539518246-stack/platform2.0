@@ -23,7 +23,13 @@
       <el-col :span="14">
         <el-card title="训练动作计划" class="mb-lg">
           <div v-for="(action, index) in planDetail.actionList" :key="index" class="action-item mb-sm">
-            <h4>{{ index + 1 }}. {{ action.actionName }}</h4>
+            <!-- 将动作名称改为可点击的链接 -->
+            <h4 
+              @click="toExerciseDetail(action.actionId)" 
+              style="cursor: pointer; color: #409eff;"
+            >
+              {{ index + 1 }}. {{ action.actionName }}
+            </h4>
             <p>组数：{{ action.sets }} | 次数：{{ action.reps }}</p>
             <p>备注：{{ action.notes || '无' }}</p>
             <el-divider />
@@ -35,7 +41,13 @@
       <el-col :span="10">
         <el-card title="饮食计划" class="mb-lg">
           <div v-for="(diet, index) in planDetail.dietPlanList" :key="index" class="diet-item mb-sm">
-            <h4>{{ diet.mealType }}</h4>
+            <!-- 将饮食计划名称改为可点击的链接 -->
+            <h4 
+              @click="toDietDetail(diet.dietId)" 
+              style="cursor: pointer; color: #409eff;"
+            >
+              {{ diet.planName }}
+            </h4>
             <p>食材：{{ diet.ingredients }}</p>
             <p>热量：{{ diet.calories }} kcal</p>
             <el-divider />
@@ -81,6 +93,22 @@ const handleCheckIn = async () => {
   } catch (error) {
     ElMessage.error('今日已打卡或打卡失败');
   }
+};
+
+/**
+ * 跳转到健身动作详情页
+ * @param {number} actionId - 动作ID
+ */
+const toExerciseDetail = (actionId) => {
+  router.push(`/exercise/detail/${actionId}`);
+};
+
+/**
+ * 跳转到饮食计划详情页
+ * @param {number} dietId - 饮食计划ID
+ */
+const toDietDetail = (dietId) => {
+  router.push(`/diet/detail/${dietId}`);
 };
 
 onMounted(() => {
