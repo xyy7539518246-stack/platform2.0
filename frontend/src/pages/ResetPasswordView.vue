@@ -60,7 +60,7 @@
 
     <!-- 忘记密码链接 -->
     <div class="login-link">
-      忘记密码？<router-link to="/user/forget-password">找回密码</router-link>
+      忘记密码？<router-link to="/forget-password">找回密码</router-link>
     </div>
   </div>
 </template>
@@ -124,7 +124,7 @@ const handleResetPassword = async () => {
   
   try {
     // 调用后端重置密码接口
-    await axios.post('/user/reset-password', {
+    await request.post('/user/reset-password', {
       account: form.value.account,
       oldPassword: form.value.oldPassword,
       newPassword: form.value.newPassword

@@ -70,20 +70,15 @@ const routes = [
       }
     }
   },
-  {
-    path: '/forget-password',
-    name: 'forgetPasswordPage',
-    component: ForgetPasswordView,
-    beforeEnter: (to, from, next) => {
-      const token = localStorage.getItem('token') || sessionStorage.getItem('token')
-      if (token) {
-        const role = localStorage.getItem('role') || sessionStorage.getItem('role')
-        next(role === 'ADMIN' ? '/admin/dashboard' : '/user/home')
-      } else {
-        next()
-      }
-    }
-  },
+    {
+        path: '/forget-password',
+        name: 'forgetPasswordPage',
+        component: ForgetPasswordView,
+        beforeEnter: (to, from, next) => {
+            // 允许所有用户访问，不做强制跳转
+            next()
+        }
+    },
   {
     path: '/user/reset-password',
     name: 'resetPasswordPage',
