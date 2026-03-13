@@ -383,6 +383,8 @@ const validateForm = () => {
   ].some(Boolean))
 }
 
+// ... existing code ...
+
 // 注册提交
 const handleRegister = async () => {
   if (!validateForm()) {
@@ -391,7 +393,7 @@ const handleRegister = async () => {
   }
 
   loading.value = true
-  
+
   try {
     const registerData = {
       username: form.value.username,
@@ -405,21 +407,31 @@ const handleRegister = async () => {
       weight: Number(form.value.weight),
       fitnessGoal: form.value.fitnessGoal
     }
-    
+
     if (form.value.email) {
       registerData.email = form.value.email
     }
 
-    await request.post('/user/register', registerData)
+    const response = await request.post('/user/register', registerData)
 
-    alert('注册成功！请登录')
-    router.push('/login')
+    // 检查响应码
+    if (response.code === 200 && response.data !== null) {
+      alert('注册成功！请登录')
+      router.push('/login')
+    } else {
+      throw new Error(response.msg || '注册失败')
+    }
   } catch (error) {
-    alert(res.message || '注册失败')
+    // 正确获取错误信息
+    const errorMsg = error.response?.data?.msg || error.message || '注册失败'
+    alert(errorMsg)
   } finally {
     loading.value = false
   }
 }
+
+// ... existing code ...
+
 </script>
 
 <style scoped>
