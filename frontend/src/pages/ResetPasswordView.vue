@@ -121,25 +121,39 @@ const handleResetPassword = async () => {
   if (!validateForm()) return
 
   loading.value = true
-  
+
   try {
-    // 调用后端重置密码接口
-    await request.post('/user/reset-password', {
+    const response = await request.post('/user/reset-password', {
       account: form.value.account,
       oldPassword: form.value.oldPassword,
-      newPassword: form.value.newPassword
+      newPassword: form.value.newPassword,
+      confirmPassword: form.value.confirmPassword
     })
-    
-    ElMessage.success('密码重置成功！')
 
+    console.log('重置密码响应:', response)
 
-    alert('密码重置成功！请重新登录')
-    // 清空旧Token，跳登录页
-    localStorage.removeItem('token')
-    sessionStorage.removeItem('token')
-    router.push('/login')
+    if (response.code === 200 && response.data === true) {
+      ElMessage.success('密码重置成功！')
+
+      localStorage.removeItem('token')
+      sessionStorage.removeItem('token')
+      localStorage.removeItem('userId')
+      sessionStorage.removeItem('userId')
+      localStorage.removeItem('username')
+      sessionStorage.removeItem('username')
+      localStorage.removeItem('role')
+      sessionStorage.removeItem('role')
+
+      setTimeout(() => {
+        router.push('/login')
+      }, 500)
+    } else {
+      throw new Error(response.message || '重置失败')
+    }
   } catch (error) {
-    alert(`重置失败：${error.response?.data?.msg || '旧密码错误'}`)
+    console.error('重置密码失败:', error)
+    const errorMsg = error.response?.data?.message || error.response?.data?.msg || error.message || '重置失败'
+    ElMessage.error(errorMsg)
   } finally {
     loading.value = false
   }
