@@ -91,12 +91,6 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
-    path: '/user/forget-password',
-    name: 'forgetPasswordPage',
-    component: ForgetPasswordView,
-    meta: { }
-  },
-  {
     path: '/user/home',
     name: 'userHomePage',
     component: UserHome,
