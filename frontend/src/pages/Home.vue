@@ -1,3 +1,4 @@
+]
 <template>
   <div class="home-page">
     <!-- 全局导航栏 -->

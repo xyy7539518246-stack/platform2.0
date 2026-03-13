@@ -1,3 +1,4 @@
+// src/api/fitness.js
 import request from '../utils/request';
 
 // 1. 健身计划个性化生成接口
@@ -26,10 +27,10 @@ export const getPlanDetail = (planId) => {
   });
 };
 
-// 4. 用户删除自己健身计划接口
+// 4. 用户删除自己健身计划接口（已修复路径错误：fitness → fitnessplan）
 export const deletePlan = (planId) => {
   return request({
-    url: `/fitness/delete/${planId}`,
+    url: `/fitnessplan/delete/${planId}`, // 修正后的正确路径
     method: 'DELETE'
   });
 };
