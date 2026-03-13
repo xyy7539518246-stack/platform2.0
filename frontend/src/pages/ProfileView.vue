@@ -379,8 +379,8 @@ const getFitnessGoalText = (goal) => {
 // 计算BMI
 const calculateBMI = () => {
   if (!userInfo.value.height || !userInfo.value.weight) return ''
-  const bmi = (userInfo.value.weight / (heightM * heightM)).toFixed(2)
-  
+  const bmi = (userInfo.value.weight / (userInfo.value.height * userInfo.value.height)).toFixed(2)
+
   // BMI范围提示
   let bmiDesc = ''
   if (bmi < 18.5) bmiDesc = '（偏瘦）'
