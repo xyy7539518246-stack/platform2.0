@@ -25,6 +25,15 @@ const DietPlanManage = () => import('../pages/admin/DietPlanManage.vue')
 // 健身计划管理页面
 const FitnessPlanManage = () => import('../pages/admin/FitnessPlanManage.vue')
 
+// --- 新增：用户端健身动作库组件引入 ---
+const ExerciseList = () => import('../pages/exercise/ExerciseList.vue')
+const ExerciseDetail = () => import('../pages/exercise/ExerciseDetail.vue')
+const ExerciseByMuscle = () => import('../pages/exercise/ExerciseByMuscle.vue')
+
+// --- 新增：用户端饮食计划组件引入 ---
+const DietList = () => import('../pages/diet/DietList.vue')
+const DietDetail = () => import('../pages/diet/DietDetail.vue')
+
 const routes = [
   {
     path: '/',
@@ -133,6 +142,38 @@ const routes = [
     meta: { requiresAuth: true },
     props: true
   },
+
+  // --- 新增：用户端健身动作库路由 ---
+  {
+    path: '/exercise/list',
+    name: 'exerciseListPage',
+    component: ExerciseList
+  },
+  {
+    path: '/exercise/detail/:actionId',
+    name: 'exerciseDetailPage',
+    component: ExerciseDetail,
+    props: true
+  },
+  {
+    path: '/exercise/by-muscle',
+    name: 'exerciseByMusclePage',
+    component: ExerciseByMuscle
+  },
+
+  // --- 新增：用户端饮食计划路由 ---
+  {
+    path: '/diet/list',
+    name: 'dietListPage',
+    component: DietList
+  },
+  {
+    path: '/diet/detail/:dietId',
+    name: 'dietDetailPage',
+    component: DietDetail,
+    props: true
+  },
+
   {
     path: '/admin/exercise-actions',
     name: 'exerciseActionManage',

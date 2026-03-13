@@ -1,12 +1,13 @@
-import request from '../utils/request';
+// src/api/exercise.js
+import request from '@/utils/request';
 
 /**
  * 获取动作列表（分页）
  * @param {Object} params - 查询参数
  * @param {number} params.pageNum - 页码
  * @param {number} params.pageSize - 每页条数
- * @param {string} [params.name] - 动作名称（可选）
- * @param {string} [params.targetMuscle] - 目标肌群（可选）
+ * @param {string} [params.name] - 动作名称（可选，模糊查询）
+ * @param {string} [params.targetMuscle] - 目标肌群（可选，精确查询）
  * @param {number} [params.difficulty] - 难度等级（可选）
  * @returns {Promise}
  */
@@ -31,7 +32,20 @@ export const getExerciseActionDetail = (id) => {
 };
 
 /**
- * 创建动作
+ * 按目标肌群查询动作
+ * @param {string} targetMuscle - 目标肌群名称
+ * @returns {Promise}
+ */
+export const getExerciseActionByMuscle = (targetMuscle) => {
+  return request({
+    url: '/exercise-action/by-muscle',
+    method: 'GET',
+    params: { targetMuscle }
+  });
+};
+
+/**
+ * 创建动作（管理员）
  * @param {Object} data - 动作数据
  * @returns {Promise}
  */
@@ -44,8 +58,8 @@ export const createExerciseAction = (data) => {
 };
 
 /**
- * 更新动作
- * @param {Object} data - 动作数据（包含 actionId）
+ * 更新动作（管理员）
+ * @param {Object} data - 动作数据（必须包含 actionId）
  * @returns {Promise}
  */
 export const updateExerciseAction = (data) => {
@@ -57,7 +71,7 @@ export const updateExerciseAction = (data) => {
 };
 
 /**
- * 删除动作
+ * 删除动作（管理员）
  * @param {number|string} id - 动作 ID
  * @returns {Promise}
  */
@@ -69,14 +83,15 @@ export const deleteExerciseAction = (id) => {
 };
 
 /**
- * 按目标肌群查询动作
- * @param {string} targetMuscle - 目标肌群名称
+ * 更新动作状态（启用/禁用）（管理员）
+ * @param {number|string} actionId - 动作 ID
+ * @param {string} status - 状态值（如 'ENABLED', 'DISABLED'）
  * @returns {Promise}
  */
-export const getExerciseActionByMuscle = (targetMuscle) => {
+export const updateExerciseStatus = (actionId, status) => {
   return request({
-    url: '/exercise-action/by-muscle',
-    method: 'GET',
-    params: { targetMuscle }
+    url: `/exercise-action/status`,
+    method: 'PUT',
+    data: { actionId, status }
   });
 };

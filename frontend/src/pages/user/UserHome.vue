@@ -9,6 +9,12 @@
           <template v-if="isLogin">
             <router-link to="/user/home" class="nav-link">我的首页</router-link>
             <router-link to="/courses" class="nav-link">课程列表</router-link>
+            
+            <!-- 新增：三大模块入口 -->
+            <router-link to="/fitness/list" class="nav-link">我的健身计划</router-link>
+            <router-link to="/exercise/list" class="nav-link">健身动作库</router-link>
+            <router-link to="/diet/list" class="nav-link">饮食计划</router-link>
+            
             <router-link to="/profile" class="nav-link">个人中心</router-link>
             <span class="user-name-tag">{{ username }}</span>
             <a @click.prevent="handleLogout" class="logout-btn">退出登录</a>

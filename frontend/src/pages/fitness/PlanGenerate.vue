@@ -52,14 +52,55 @@ const form = ref({
   frequency: ''
 });
 
+/**
+ * 检查用户今日生成计划的次数是否已达上限
+ * @returns {boolean} 是否可以生成
+ */
+const canGeneratePlan = () => {
+  const today = new Date().toLocaleDateString(); // 获取今日日期（如 "2024/3/14"）
+  const record = JSON.parse(localStorage.getItem('planGenerateRecord') || '{}');
+  
+  // 如果记录的日期不是今天，或者今日次数小于3，则可以生成
+  if (record.date !== today || (record.count || 0) < 3) {
+    return true;
+  }
+  return false;
+};
+
+/**
+ * 更新用户今日生成计划的次数记录
+ */
+const updateGenerateRecord = () => {
+  const today = new Date().toLocaleDateString();
+  const record = JSON.parse(localStorage.getItem('planGenerateRecord') || '{}');
+  
+  if (record.date !== today) {
+    // 如果是新的一天，重置计数
+    record.date = today;
+    record.count = 1;
+  } else {
+    // 否则计数加1
+    record.count = (record.count || 0) + 1;
+  }
+  
+  localStorage.setItem('planGenerateRecord', JSON.stringify(record));
+};
+
 // 生成计划
 const handleGenerate = async () => {
+  // 首先检查次数限制
+  if (!canGeneratePlan()) {
+    ElMessage.warning('今日生成计划次数已达上限（3次），请明天再试！');
+    return;
+  }
+
   try {
     await formRef.value.validate();
     loading.value = true;
     const res = await generateFitnessPlan(form.value);
     if (res.code === 200) {
       ElMessage.success('计划生成成功！');
+      updateGenerateRecord(); // 更新生成次数记录
       router.push('/fitness/list');
     } else {
       ElMessage.error(res.message || '生成失败');
