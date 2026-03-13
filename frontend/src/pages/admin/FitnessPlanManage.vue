@@ -97,8 +97,7 @@
               </el-tag>
             </template>
           </el-table-column>
-
-          <el-table-column prop="duration" label="周期 (周)" width="80" align="center" />
+          <el-table-column prop="duration" label="周期 (周)" width="100" align="center" />
 
           <el-table-column prop="difficulty" label="难度" width="80" align="center">
             <template #default="{ row }">
@@ -186,10 +185,10 @@
         </el-descriptions-item>
         <el-descriptions-item label="训练动作" :span="2">
           <el-table :data="viewData.exerciseActionsWithReps" border size="small">
-            <el-table-column prop="actionName" label="动作名称" width="200" />
-            <el-table-column prop="sets" label="组数" width="80" align="center" />
-            <el-table-column prop="repsPerSet" label="次数/组" width="80" align="center" />
-            <el-table-column prop="restTime" label="休息 (秒)" width="100" align="center" />
+            <el-table-column prop="action.actionName" label="动作名称" width="200" />
+            <el-table-column prop="action.sets" label="组数" width="80" align="center" />
+            <el-table-column prop="action.repsPerSet" label="次数/组" width="80" align="center" />
+            <el-table-column prop="action.restTime" label="休息 (秒)" width="100" align="center" />
           </el-table>
         </el-descriptions-item>
         <el-descriptions-item label="饮食计划" :span="2">
@@ -316,6 +315,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import request from '@/utils/request'
+import { el } from 'element-plus/es/locale/index.mjs'
 
 const router = useRouter()
 
@@ -392,7 +392,7 @@ const loadData = async () => {
       status: searchForm.status
     }
     const res = await request({
-      url: '/fitnessplan/list',
+      url: '/admin/fitnessplan/list',
       method: 'GET',
       params
     })
@@ -457,20 +457,55 @@ const handleView = async (row) => {
 }
 
 // 从查看详情页面编辑
-const handleEditFromView = () => {
+const handleEditFromView = async () => {
   viewDialogVisible.value = false
-  handleEdit(viewData.value)
+  
+  // 先从详情接口获取完整数据
+  try {
+    const res = await request({
+      url: `/fitnessplan/${viewData.value.planId}`,
+      method: 'GET'
+    })
+    
+    if ((res.code === '200' || res.code === 200) && res.data) {
+      loadEditData(res.data)
+    } else {
+      ElMessage.error('获取详情失败')
+    }
+  } catch (error) {
+    console.error('获取详情失败:', error)
+    ElMessage.error('获取详情失败')
+  }
 }
 
-// 编辑
-const handleEdit = (row) => {
-  editFormData.planId = row.planId
-  editFormData.planName = row.planName
-  editFormData.planType = row.planType
-  editFormData.status = row.status
-  editFormData.duration = row.duration
-  editFormData.difficulty = row.difficulty
-  editFormData.fitnessGoal = row.fitnessGoal
+// 编辑 - 先从详情接口获取完整数据
+const handleEdit = async (row) => {
+  try {
+    const res = await request({
+      url: `/fitnessplan/${row.planId}`,
+      method: 'GET'
+    })
+    
+    if ((res.code === '200' || res.code === 200) && res.data) {
+      loadEditData(res.data)
+    } else {
+      ElMessage.error(res.message || '获取详情失败')
+    }
+  } catch (error) {
+    console.error('获取详情失败:', error)
+    ElMessage.error('获取详情失败')
+  }
+}
+
+// 加载编辑数据
+const loadEditData = (data) => {
+  editFormData.planId = data.planId
+  editFormData.planName = data.planName || ''
+  editFormData.planType = data.planType || ''
+  editFormData.status = data.status || ''
+  editFormData.duration = data.duration || 1
+  editFormData.difficulty = data.difficulty || 1
+  editFormData.fitnessGoal = data.fitnessGoal || ''
   editDialogVisible.value = true
 }
 

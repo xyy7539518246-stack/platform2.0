@@ -42,11 +42,34 @@ public class FitnessPlanPO implements Serializable {
     private Integer planOrder;
 
     /**
+     * 计划名称
+     * 描述计划的名称，如"增肌计划 - 第 1 号"
+     * 对应数据库字段：plan_name
+     */
+    private String planName;
+
+    /**
      * 计划类型
      * 描述计划的类型，如"减脂计划"、"增肌计划"等
      * 对应数据库字段：plan_type
      */
     private String planType;
+
+    /**
+     * 计划周期（周）
+     * 描述计划的执行周期，单位为周
+     * 默认值为 1
+     * 对应数据库字段：duration
+     */
+    private Integer duration;
+
+    /**
+     * 难度等级
+     * 1-初级，2-中级，3-高级
+     * 默认值为 1
+     * 对应数据库字段：difficulty
+     */
+    private Integer difficulty;
 
     /**
      * 计划开始时间

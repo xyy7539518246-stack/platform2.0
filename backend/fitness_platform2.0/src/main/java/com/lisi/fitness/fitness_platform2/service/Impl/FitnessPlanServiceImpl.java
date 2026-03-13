@@ -10,6 +10,7 @@ import com.lisi.fitness.fitness_platform2.constant.enums.PlanStatusEnum;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.AdminFitnessPlanPageRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanGenerateRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanListRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanUpdateRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.*;
 import com.lisi.fitness.fitness_platform2.entity.PO.DietPlanPO;
 import com.lisi.fitness.fitness_platform2.entity.PO.ExerciseActionPO;
@@ -32,7 +33,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
-
+// Deleted:import sun.plugin.util.UserProfile;
+// Deleted:import static net.sf.jsqlparser.util.validation.metadata.NamedObject.user;
 /**
  * 健身计划业务逻辑实现类
  */
@@ -82,7 +84,7 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
         log.info("饮食计划：生成数量={}", dietPlans.size());
 
         // 5. 持久化健身计划
-        FitnessPlanPO fitnessPlan = saveFitnessPlan(userId, request, trainingPlan, dietPlans);
+        FitnessPlanPO fitnessPlan = saveFitnessPlan(userId, user, request, trainingPlan, dietPlans);
         log.info("健身计划已保存：planId={}, planOrder={}", fitnessPlan.getPlanId(), fitnessPlan.getPlanOrder());
 
         // 6. 持久化饮食计划
@@ -423,7 +425,7 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
     /**
      * 保存健身计划
      */
-    private FitnessPlanPO saveFitnessPlan(Long userId, FitnessPlanGenerateRequest request, TrainingPlan trainingPlan, List<DietPlanPO> dietPlans) {
+    private FitnessPlanPO saveFitnessPlan(Long userId, UserPO user, FitnessPlanGenerateRequest request, TrainingPlan trainingPlan, List<DietPlanPO> dietPlans) {
         // 获取用户下一个计划顺序号
         // 注意：高并发场景下可能存在 planOrder 重复风险
         // 改进方案：添加数据库唯一索引 + 重试机制，或使用 Redis 原子递增
@@ -433,10 +435,42 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
         Long count = baseMapper.selectCount(countQuery);
         int planOrder = count.intValue() + 1;
 
+        // 根据用户等级确定周期和难度
+        Integer duration;
+        Integer difficulty;
+
+        // 根据用户等级设置周期和难度
+        switch (user.getGrade()) {
+            case BEGINNER:
+                duration = 4;  // 新手 4 周
+                difficulty = 1; // 初级
+                break;
+            case INTERMEDIATE:
+                duration = 8;  // 中级 8 周
+                difficulty = 2; // 中级
+                break;
+            case ADVANCED:
+                duration = 12; // 高级 12 周
+                difficulty = 3; // 高级
+                break;
+            case EXPERT:
+                duration = 16; // 专家 16 周
+                difficulty = 3; // 高级
+                break;
+            default:
+                duration = 4;
+                difficulty = 1;
+        }
+
+        // 自动生成计划名称
+        String planName = generatePlanName(request.getPlanType(), planOrder);
+        log.info("自动生成的计划名称：{}", planName);
+
         // 先创建健身计划（不设置 dietPlanIds）
         FitnessPlanPO fitnessPlan = new FitnessPlanPO();
         fitnessPlan.setUserId(userId);
         fitnessPlan.setPlanOrder(planOrder);
+        fitnessPlan.setPlanName(planName);  // 新增：设置计划名称
         fitnessPlan.setPlanType(request.getPlanType());
         fitnessPlan.setStartTime(request.getStartTime() != null ? request.getStartTime() : LocalDateTime.now());
         fitnessPlan.setEndTime(request.getEndTime() != null ? request.getEndTime() : LocalDateTime.now().plusDays(30));
@@ -444,6 +478,8 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
         fitnessPlan.setCheckInTimes(0);
         fitnessPlan.setExerciseActionIds(trainingPlan.getExerciseActionIds());
         fitnessPlan.setExerciseActionReps(trainingPlan.getExerciseActionReps());  // 新增：设置动作次数
+        fitnessPlan.setDuration(duration);  // 设置周期
+        fitnessPlan.setDifficulty(difficulty);  // 设置难度
         fitnessPlan.setCreator("algorithm");
         fitnessPlan.setIsDeleted(0);
 
@@ -479,7 +515,17 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
 
         return fitnessPlan;
     }
-
+    /**
+     * 自动生成计划名称
+     * 格式：{计划类型}计划 - 第{顺序号}号
+     * 例如：增肌计划 - 第 1 号
+     */
+    private String generatePlanName(String planType, int planOrder) {
+        if (planType == null || planType.trim().isEmpty()) {
+            planType = "健身";
+        }
+        return String.format("%s计划 - 第%d号", planType, planOrder);
+    }
     /**
      * 保存饮食计划并返回响应 DTO 列表
      */
@@ -618,7 +664,10 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
                 .planId(plan.getPlanId())
                 .userId(plan.getUserId())
                 .planOrder(plan.getPlanOrder())
+                .planName(plan.getPlanName())
                 .planType(plan.getPlanType())
+                .duration(plan.getDuration())
+                .difficulty(plan.getDifficulty())
                 .status(plan.getStatus())
                 .checkInTimes(plan.getCheckInTimes())
                 .creator(plan.getCreator())
@@ -799,7 +848,10 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
                     .planId(po.getPlanId())
                     .userId(po.getUserId())
                     .planOrder(po.getPlanOrder())
+                    .planName(po.getPlanName())
                     .planType(po.getPlanType())
+                    .duration(po.getDuration())
+                    .difficulty(po.getDifficulty())
                     .status(po.getStatus())
                     .checkInTimes(po.getCheckInTimes())
                     .creator(po.getCreator())
@@ -925,7 +977,10 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
             FitnessPlanListResponse.FitnessPlanItemResponse response = FitnessPlanListResponse.FitnessPlanItemResponse.builder()
                     .planId(po.getPlanId())
                     .planOrder(po.getPlanOrder())
+                    .planName(po.getPlanName())
                     .planType(po.getPlanType())
+                    .duration(po.getDuration())
+                    .difficulty(po.getDifficulty())
                     .status(po.getStatus())
                     .checkInTimes(po.getCheckInTimes())
                     .startTime(po.getStartTime())
@@ -1036,6 +1091,44 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
         }
 
         return success;
+    }
+    /**
+     * 更新健身计划
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updatePlan(Long currentUserId, boolean isAdmin, FitnessPlanUpdateRequest request) {
+        log.info("=== 开始更新健身计划 ===");
+        log.info("currentUserId: {}, isAdmin: {}, request: {}", currentUserId, isAdmin, request);
+
+        // 1. 查询健身计划
+        FitnessPlanPO plan = getById(request.getPlanId());
+        if (plan == null) {
+            throw new IllegalArgumentException("健身计划不存在");
+        }
+
+        log.info("查询到健身计划：planId={}, planOrder={}, userId={}, status={}",
+                plan.getPlanId(), plan.getPlanOrder(), plan.getUserId(), plan.getStatus());
+
+        // 2. 权限校验：非管理员只能更新自己的计划
+        if (!isAdmin && !plan.getUserId().equals(currentUserId)) {
+            log.error("权限校验失败：当前用户 ID={}, 计划用户 ID={}", currentUserId, plan.getUserId());
+            throw new IllegalArgumentException("无权更新其他用户的健身计划");
+        }
+
+        // 3. 更新计划信息
+        plan.setPlanName(request.getPlanName());
+        plan.setPlanType(request.getPlanType());
+        plan.setStatus(PlanStatusEnum.fromValue(request.getStatus()));
+        plan.setDuration(request.getDuration());
+        plan.setDifficulty(request.getDifficulty());
+
+        // 4. 执行更新
+        int updateCount = baseMapper.updateById(plan);
+
+        log.info("健身计划更新完成：planId={}, updateCount={}", request.getPlanId(), updateCount);
+
+        return updateCount > 0;
     }
     /**
      * 用户画像数据类

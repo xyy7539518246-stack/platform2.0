@@ -3,6 +3,7 @@ package com.lisi.fitness.fitness_platform2.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanGenerateRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanListRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanUpdateRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanDetailResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanGenerateResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanListResponse;
@@ -299,6 +300,65 @@ public class FitnessPlanController {
         } catch (Exception e) {
             log.error("健身计划列表查询异常", e);
             return Result.fail("查询失败：" + e.getMessage());
+        }
+    }
+    /**
+     * 更新健身计划
+     * 权限控制：
+     * - 普通用户只能更新自己的计划
+     * - 管理员可以更新所有计划
+     * - JWT 过滤器校验令牌有效性
+     *
+     * @param request HTTP 请求
+     * @param updateRequest 更新请求参数
+     * @return 更新结果
+     */
+    @PutMapping("/update")
+    public Result<Boolean> updatePlan(
+            HttpServletRequest request,
+            @RequestBody @Validated FitnessPlanUpdateRequest updateRequest) {
+
+        log.info("=== 收到更新健身计划请求 ===");
+        log.info("planId: {}", updateRequest.getPlanId());
+
+        // 1. 验证用户是否已登录
+        Boolean authenticated = authUtil.isAuthenticated(request);
+        if (authenticated == null || !authenticated) {
+            log.warn("用户未认证，无法更新健身计划");
+            return Result.fail("请先登录");
+        }
+
+        // 2. 获取当前用户 ID 和角色信息
+        Long currentUserId = authUtil.getCurrentUserId(request);
+        if (currentUserId == null) {
+            log.error("无法获取当前用户 ID");
+            return Result.fail("无法获取用户信息");
+        }
+
+        // 3. 判断是否为管理员
+        boolean isAdmin = authUtil.isAdmin(request);
+
+        log.info("当前用户 ID: {}, 是否为管理员：{}, 要更新的计划 ID: {}",
+                currentUserId, isAdmin, updateRequest.getPlanId());
+
+        try {
+            // 4. 调用业务逻辑更新
+            boolean success = fitnessPlanService.updatePlan(currentUserId, isAdmin, updateRequest);
+
+            if (success) {
+                log.info("健身计划更新成功：planId={}", updateRequest.getPlanId());
+                return Result.success(true);
+            } else {
+                log.warn("健身计划更新失败：planId={}", updateRequest.getPlanId());
+                return Result.fail("更新失败");
+            }
+
+        } catch (IllegalArgumentException e) {
+            log.error("健身计划更新失败：{}", e.getMessage());
+            return Result.fail(e.getMessage());
+        } catch (Exception e) {
+            log.error("健身计划更新异常", e);
+            return Result.fail("更新失败：" + e.getMessage());
         }
     }
 }

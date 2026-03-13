@@ -35,10 +35,26 @@ public class FitnessPlanDetailResponse {
      */
     private Integer planOrder;
 
+
+    /**
+     * 计划名称
+     */
+    private String planName;
+
     /**
      * 计划类型
      */
     private String planType;
+
+    /**
+     * 计划周期（周）
+     */
+    private Integer duration;
+
+    /**
+     * 难度等级 (1-初级，2-中级，3-高级)
+     */
+    private Integer difficulty;
 
     /**
      * 计划状态

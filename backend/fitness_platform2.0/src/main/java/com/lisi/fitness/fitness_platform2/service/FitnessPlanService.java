@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.AdminFitnessPlanPageRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanGenerateRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanListRequest;
+import com.lisi.fitness.fitness_platform2.entity.DTO.request.FitnessPlanUpdateRequest;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.AdminFitnessPlanItemResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanDetailResponse;
 import com.lisi.fitness.fitness_platform2.entity.DTO.response.FitnessPlanGenerateResponse;
@@ -61,4 +62,13 @@ public interface FitnessPlanService extends IService<FitnessPlanPO> {
      * @return 打卡结果（true-成功，false-失败）
      */
     boolean checkIn(Long userId, Long planId);
+
+    /**
+     * 更新健身计划
+     * @param currentUserId 当前用户 ID
+     * @param isAdmin 是否为管理员
+     * @param request 更新请求参数
+     * @return 更新结果（true-成功，false-失败）
+     */
+    boolean updatePlan(Long currentUserId, boolean isAdmin, FitnessPlanUpdateRequest request);
 }
