@@ -65,21 +65,21 @@
       </h2>
       <!-- 健身计划列表 -->
       <div class="course-grid" v-if="isLogin && userPlans.length > 0">
-        <div 
-          class="course-card" 
-          v-for="plan in userPlans" 
-          :key="plan.planId"
-          @click="goToPlanDetail(plan.planId)"
+        <div
+            class="course-card"
+            v-for="plan in userPlans"
+            :key="plan.planId"
+            @click="showPlanDetail(plan)"
         >
           <div class="course-card-header">
             <span class="course-tag">{{ plan.planType || '通用' }}</span>
           </div>
           <div class="course-card-body">
             <h3>{{ plan.planName || '健身计划' }}</h3>
-            <p>{{ plan.description || '暂无描述' }}</p>
+            <p>{{ getPlanDescription(plan) }}</p>
           </div>
           <div class="course-card-footer">
-            <span class="difficulty">{{ plan.difficulty || '入门' }}</span>
+            <span class="difficulty">{{ getPlanDifficulty(plan) }}</span>
             <span class="duration">{{ plan.duration || '30 分钟' }}</span>
           </div>
         </div>
@@ -122,6 +122,67 @@
         <button class="more-btn" @click="viewAllPlans">查看所有计划</button>
       </div>
     </section>
+    <!-- 健身计划详情弹窗 -->
+    <el-dialog
+        v-model="planDetailVisible"
+        title="健身计划详情"
+        width="600px"
+        :close-on-click-modal="false"
+    >
+      <div v-if="currentPlan" class="plan-detail-content">
+        <div class="plan-header">
+          <el-tag size="large">{{ currentPlan.planType }}</el-tag>
+          <el-tag size="large" type="success">{{ currentPlan.status || '进行中' }}</el-tag>
+        </div>
+        <h3>{{ currentPlan.planName }}</h3>
+        <p class="plan-description">{{ getPlanDescription(currentPlan) }}</p>
+
+        <el-divider />
+
+        <div class="plan-info-grid">
+          <div class="info-item">
+            <span class="info-label">难度：</span>
+            <span class="info-value">{{ getPlanDifficulty(currentPlan) }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">周期：</span>
+            <span class="info-value">{{ currentPlan.duration || '30' }}分钟/次</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">打卡次数：</span>
+            <span class="info-value">{{ currentPlan.checkInTimes || 0 }} 次</span>
+          </div>
+        </div>
+
+        <el-divider />
+
+        <div class="action-list">
+          <h4>训练动作：</h4>
+          <div v-if="getPlanActions() && getPlanActions().length > 0">
+            <div
+                v-for="(action, index) in getPlanActions()"
+                :key="index"
+                class="action-item"
+            >
+              <span class="action-index">{{ index + 1 }}.</span>
+              <span class="action-name">{{ getActionName(action) || '未知动作' }}</span>
+              <span class="action-muscle">（{{ getTargetMuscle(action) || '全身' }}）</span>
+            </div>
+          </div>
+          <el-empty v-else description="暂无动作数据" :image-size="80" />
+        </div>
+      </div>
+
+
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="planDetailVisible = false">关闭</el-button>
+          <el-button type="primary" @click="goToPlanDetailPage(currentPlan?.planId)">
+            查看详情
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
      <!-- 推荐动作区域 -->
     <section class="recommend-actions-section" v-if="isLogin">
       <h2 class="section-title">
@@ -132,14 +193,14 @@
           class="course-card" 
           v-for="action in recommendedActions" 
           :key="action.actionId"
-          @click="goToActionDetail(action.actionId)"
+          @click="showActionDetail(action)"
         >
           <div class="course-card-header">
             <span class="course-tag">{{ action.difficultyName || '通用' }}</span>
           </div>
           <div class="course-card-body">
             <h3>{{ action.name || '健身动作' }}</h3>
-            <p>{{ action.description || '暂无描述' }}</p>
+            <p>{{ getActionDescription(action) }}</p>
           </div>
           <div class="course-card-footer">
             <span class="difficulty">{{ action.targetMuscle || '全身' }}</span>
@@ -157,24 +218,73 @@
       </div>
     </section>
 
+    <!-- 动作详情弹窗 -->
+    <el-dialog
+        v-model="actionDetailVisible"
+        title="动作详情"
+        width="600px"
+        :close-on-click-modal="false"
+    >
+      <div v-if="currentAction" class="action-detail-content">
+        <div class="action-header">
+          <el-tag size="large">{{ currentAction.difficultyName || '通用' }}</el-tag>
+          <el-tag size="large" type="success">{{ currentAction.targetMuscle || '全身' }}</el-tag>
+        </div>
+        <h3>{{ currentAction.name }}</h3>
+        <p class="action-description">{{ getActionDescription(currentAction) }}</p>
+
+        <el-divider />
+
+        <div class="action-info-grid">
+          <div class="info-item">
+            <span class="info-label">主要肌群：</span>
+            <span class="info-value">{{ currentAction.targetMuscle || '全身' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">次要肌群：</span>
+            <span class="info-value">{{ currentAction.secondaryMuscle || '-' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">热量消耗：</span>
+            <span class="info-value">{{ currentAction.caloriesPerHour ? currentAction.caloriesPerHour + ' 卡/小时' : '-' }}</span>
+          </div>
+        </div>
+
+        <el-divider />
+
+        <div class="action-tips">
+          <h4>💡 动作要领：</h4>
+          <p>{{ currentAction.description || '请遵循专业指导进行训练' }}</p>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="actionDetailVisible = false">关闭</el-button>
+          <el-button type="primary" @click="goToActionDetailPage(currentAction?.actionId)">
+            查看详情
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
     <!-- 推荐饮食区域 -->
     <section class="recommend-diets-section" v-if="isLogin">
       <h2 class="section-title">
         🥗 推荐饮食
       </h2>
       <div class="course-grid" v-if="recommendedDiets.length > 0">
-        <div 
-          class="course-card" 
-          v-for="diet in recommendedDiets" 
-          :key="diet.dietId"
-          @click="goToDietDetail(diet.dietId)"
+        <div
+            class="course-card"
+            v-for="diet in recommendedDiets"
+            :key="diet.dietId"
+            @click="showDietDetail(diet)"
         >
           <div class="course-card-header">
             <span class="course-tag">{{ diet.mealType || '通用' }}</span>
           </div>
           <div class="course-card-body">
             <h3>{{ diet.dietName || '饮食计划' }}</h3>
-            <p>{{ diet.materials || '暂无食材说明' }}</p>
+            <p>{{ getDietDescription(diet) }}</p>
           </div>
           <div class="course-card-footer">
             <span class="difficulty">{{ diet.nutrition || '均衡营养' }}</span>
@@ -191,9 +301,57 @@
         <button class="more-btn" @click="viewAllDiets">查看更多饮食</button>
       </div>
     </section>
+    <!-- 饮食详情弹窗 -->
+    <el-dialog
+        v-model="dietDetailVisible"
+        title="饮食详情"
+        width="600px"
+        :close-on-click-modal="false"
+    >
+      <div v-if="currentDiet" class="diet-detail-content">
+        <div class="diet-header">
+          <el-tag size="large">{{ currentDiet.mealType || '通用' }}</el-tag>
+          <el-tag size="large" type="success">{{ currentDiet.nutrition || '均衡营养' }}</el-tag>
+        </div>
+        <h3>{{ currentDiet.dietName }}</h3>
+        <p class="diet-description">{{ getDietDescription(currentDiet) }}</p>
+
+        <el-divider />
+
+        <div class="diet-info-grid">
+          <div class="info-item">
+            <span class="info-label">食材：</span>
+            <span class="info-value">{{ currentDiet.materials || '暂无食材信息' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">热量：</span>
+            <span class="info-value">{{ currentDiet.calories ? currentDiet.calories + ' 大卡' : '标准' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">营养类型：</span>
+            <span class="info-value">{{ currentDiet.nutrition || '均衡营养' }}</span>
+          </div>
+        </div>
+
+        <el-divider />
+
+        <div class="diet-tips">
+          <h4>💡 饮食建议：</h4>
+          <p>{{ currentDiet.suggestions || '均衡饮食，合理搭配营养' }}</p>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="dietDetailVisible = false">关闭</el-button>
+          <el-button type="primary" @click="goToDietDetailPage(currentDiet?.dietId)">
+            查看详情
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
-
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
@@ -207,6 +365,17 @@ const isLogin = ref(false)
 const username = ref('')
 // 新增：生成计划按钮加载状态
 const generatePlanLoading = ref(false)
+// 新增：计划详情弹窗相关
+const planDetailVisible = ref(false)
+const currentPlan = ref(null)
+// 新增：动作详情弹窗相关
+const actionDetailVisible = ref(false)
+const currentAction = ref(null)
+
+// 新增：饮食详情弹窗相关
+const dietDetailVisible = ref(false)
+const currentDiet = ref(null)
+
 
 // 个性化欢迎语（按时间段动态切换）
 const welcomeWords = computed(() => {
@@ -229,6 +398,121 @@ const todayGoal = computed(() => {
   ]
   return goals[Math.floor(Math.random() * goals.length)]
 })
+
+
+
+// 根据 planType 获取描述
+const getPlanDescription = (plan) => {
+  if (plan.description) {
+    return plan.description
+  }
+
+  const typeDescriptions = {
+    '增肌计划': '专注肌肉增长，提升力量水平',
+    '减脂计划': '高效燃脂，塑造完美身材',
+    '塑形计划': '线条雕刻，优化体态',
+    '康复计划': '恢复训练，重建体能'
+  }
+
+  return typeDescriptions[plan.planType] || '个性化定制训练方案'
+}
+
+// 根据 planType 获取难度
+const getPlanDifficulty = (plan) => {
+  if (plan.difficulty) {
+    return plan.difficulty
+  }
+
+  const typeDifficulties = {
+    '增肌计划': '中级',
+    '减脂计划': '初级',
+    '塑形计划': '中级',
+    '康复计划': '入门'
+  }
+
+  return typeDifficulties[plan.planType] || '入门'
+}
+// 获取动作描述（智能匹配）
+const getActionDescription = (action) => {
+  if (action.description) {
+    return action.description
+  }
+
+  // 根据动作名称生成默认描述
+  const defaultDescriptions = {
+    '平板支撑': '核心训练基础动作，锻炼腹部和背部肌群',
+    '深蹲': '下肢训练王牌动作，锻炼大腿和臀部',
+    '俯卧撑': '上肢推力基础动作，锻炼胸肌和手臂',
+    '硬拉': '全身力量训练动作，锻炼后链肌群',
+    '卷腹': '腹部训练经典动作，锻炼腹直肌'
+  }
+
+  // 模糊匹配动作名称
+  for (const [key, value] of Object.entries(defaultDescriptions)) {
+    if (action.name && action.name.includes(key)) {
+      return value
+    }
+  }
+
+  return '科学训练，全面提升身体素质'
+}
+// 新增：显示动作详情弹窗
+const showActionDetail = async (action) => {
+  console.log('点击动作卡片，动作对象:', action)
+  console.log('动作 ID:', action.actionId)
+  console.log('动作名称:', action.name)
+  currentAction.value = action
+  actionDetailVisible.value = true
+}
+
+// 新增：跳转到动作详情页（从弹窗）
+const goToActionDetailPage = (actionId) => {
+  if (actionId) {
+    actionDetailVisible.value = false
+    router.push(`/exercise/detail/${actionId}`)
+  }
+}
+// 新增：显示饮食详情弹窗
+const showDietDetail = async (diet) => {
+  console.log('点击饮食卡片，饮食对象:', diet)
+  console.log('饮食 ID:', diet.dietId)
+  console.log('饮食名称:', diet.dietName)
+  currentDiet.value = diet
+  dietDetailVisible.value = true
+}
+
+// 新增：跳转到饮食详情页（从弹窗）
+const goToDietDetailPage = (dietId) => {
+  if (dietId) {
+    dietDetailVisible.value = false
+    router.push(`/diet/detail/${dietId}`)
+  }
+}
+
+// 获取饮食描述（智能匹配）
+const getDietDescription = (diet) => {
+  if (diet.materials) {
+    return diet.materials
+  }
+
+  // 根据餐食类型生成默认描述
+  const defaultDescriptions = {
+    '早餐': '营养丰富的早餐，提供一天所需的能量',
+    '午餐': '均衡搭配的午餐，补充上午消耗的能量',
+    '晚餐': '清淡健康的晚餐，帮助消化和睡眠',
+    '加餐': '健康小食，补充能量和营养'
+  }
+
+  // 模糊匹配餐食类型
+  for (const [key, value] of Object.entries(defaultDescriptions)) {
+    if (diet.mealType && diet.mealType.includes(key)) {
+      return value
+    }
+  }
+
+  return '科学搭配，均衡营养'
+}
+
 
 // 推荐课程数据
 const recommendCourses = ref([
@@ -258,24 +542,87 @@ const fetchUserPlans = async () => {
     })
 
     console.log('接口响应:', response)
-    console.log('响应码:', response.code)
-    console.log('响应数据:', response.data)
-    console.log('记录数:', response.data?.records?.length)
-    
-    // 响应拦截器已经返回了 response.data，所以直接判断 response
-    if (response.data && response.data.records) {
-      userPlans.value = response.data.records
+
+    // 修复：直接判断 response.code，因为 request 拦截器已经处理过
+    if (response.code === 200) {
+      userPlans.value = response.data?.records || []
       console.log('健身计划列表:', userPlans.value)
-      console.log('第一条计划:', userPlans.value[0])
+      console.log('记录数:', userPlans.value.length)
+
+      if (userPlans.value.length > 0) {
+        console.log('第一条计划:', userPlans.value[0])
+      }
     } else {
-      console.log('没有数据')
+      console.log('获取健身计划失败，code:', response.code)
       userPlans.value = []
     }
   } catch (error) {
     console.error('获取健身计划失败:', error)
+    ElMessage.error('获取健身计划失败')
     userPlans.value = []
   }
 }
+// 辅助函数：获取健身计划中的动作列表（兼容不同字段名）
+const getPlanActions = () => {
+  if (!currentPlan.value) return [];
+
+  // 尝试多个可能的字段名
+  return currentPlan.value.exerciseActionsWithReps ||
+      currentPlan.value.exerciseActions ||
+      currentPlan.value.actions ||
+      currentPlan.value.exerciseList ||
+      currentPlan.value.trainingActions ||
+      [];
+};
+
+// 辅助函数：获取动作名称
+const getActionName = (action) => {
+  return action.actionName ||
+      action.exerciseActionDetailResponse?.actionName ||
+      action.name ||
+      '未知动作';
+};
+
+// 辅助函数：获取目标肌群
+const getTargetMuscle = (action) => {
+  return action.targetMuscle ||
+      action.exerciseActionDetailResponse?.targetMuscle ||
+      action.muscle ||
+      '全身';
+};
+
+// 新增：显示计划详情弹窗（先获取详情数据）
+const showPlanDetail = async (plan) => {
+  console.log('点击计划卡片，计划对象:', plan)
+  console.log('计划 ID:', plan.planId)
+
+  try {
+    // 先调用详情接口获取完整数据（包含动作列表）
+    const response = await request.get(`/fitnessplan/${plan.planId}`)
+    console.log('计划详情响应:', response)
+
+    if (response.code === 200 && response.data) {
+      currentPlan.value = response.data
+      console.log('当前计划详情:', currentPlan.value)
+      console.log('动作列表:', currentPlan.value.exerciseActionsWithReps)
+      planDetailVisible.value = true
+    } else {
+      ElMessage.error('获取计划详情失败')
+    }
+  } catch (error) {
+    console.error('获取计划详情失败:', error)
+    ElMessage.error('获取计划详情失败')
+  }
+}
+
+// 新增：跳转到计划详情页
+const goToPlanDetailPage = (planId) => {
+  if (planId) {
+    planDetailVisible.value = false
+    router.push(`/fitness/detail/${planId}`)
+  }
+}
+
 
 // 获取推荐动作（随机抽取 3 个）
 const fetchRecommendedActions = async () => {
@@ -351,20 +698,33 @@ const fetchRecommendedDiets = async () => {
   }
 }
 
+
+// 新增：页面激活时重新获取数据
+const refreshData = () => {
+  console.log('=== 页面激活，刷新数据 ===')
+  fetchUserPlans()
+  fetchRecommendedActions()
+  fetchRecommendedDiets()
+}
+// 监听路由变化，当从其他页面返回时刷新数据
+router.afterEach(() => {
+  refreshData()
+})
+
 // 初始化：检查登录状态 + 获取用户名
 onMounted(() => {
   console.log('=== 页面加载，检查登录状态 ===')
   const token = localStorage.getItem('token') || sessionStorage.getItem('token')
   const storedUsername = localStorage.getItem('username') || sessionStorage.getItem('username')
-  
+
   console.log('token:', token)
   console.log('username:', storedUsername)
-  
+
   isLogin.value = !!token
   username.value = storedUsername || '用户'
-  
+
   console.log('isLogin:', isLogin.value)
-  
+
   // 如果已登录，获取用户的健身计划、推荐动作和推荐饮食
   if (isLogin.value) {
     console.log('用户已登录，开始获取健身计划、推荐动作和推荐饮食...')
@@ -374,6 +734,11 @@ onMounted(() => {
   } else {
     console.log('用户未登录，不获取数据')
   }
+
+  // 监听路由变化，当从其他页面返回时刷新数据
+  router.afterEach(() => {
+    refreshData()
+  })
 })
 
 // 跳转课程详情
@@ -432,9 +797,9 @@ const handleGeneratePlan = async () => {
   if (!isLogin.value) {
     ElMessage.info('请先登录，才能生成专属健身计划')
     // 登录后自动跳回生成计划页
-    router.push({ 
-      path: '/login', 
-      query: { redirect: '/fitness/generate' } 
+    router.push({
+      path: '/login',
+      query: { redirect: '/fitness/generate' }
     })
     return
   }
@@ -443,7 +808,7 @@ const handleGeneratePlan = async () => {
   generatePlanLoading.value = true
 
   try {
-    // 3. 改用路由name跳转（更稳定，避免路径拼写错误）
+    // 3. 改用路由 name 跳转（更稳定，避免路径拼写错误）
     await router.push({ name: 'PlanGenerate' })
     console.log('✅ 生成计划页面跳转成功')
     ElMessage.success('即将为您生成专属健身计划')
@@ -479,7 +844,7 @@ const handleLogout = async () => {
       type: 'warning',
       closeOnClickModal: false // 点击遮罩不关闭弹窗
     })
-    
+
     // 清空所有存储的登录信息
     const clearStorage = (storage) => {
       storage.removeItem('token')
@@ -490,7 +855,7 @@ const handleLogout = async () => {
     }
     clearStorage(localStorage)
     clearStorage(sessionStorage)
-    
+
     // 更新状态 + 提示 + 跳转
     isLogin.value = false
     username.value = ''
@@ -500,6 +865,7 @@ const handleLogout = async () => {
     // 用户取消退出，无操作
   }
 }
+
 </script>
 
 <style scoped>
@@ -939,5 +1305,185 @@ const handleLogout = async () => {
     width: 100%;
     padding: 1rem;
   }
+}
+.plan-detail-content {
+  padding: 10px 0;
+}
+
+.plan-header {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.plan-detail-content h3 {
+  margin: 10px 0;
+  font-size: 20px;
+  color: #333;
+}
+
+.plan-description {
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 15px;
+}
+
+.plan-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin: 20px 0;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px;
+  background: #f5f7fa;
+  border-radius: 6px;
+}
+
+.info-label {
+  font-size: 12px;
+  color: #999;
+  margin-bottom: 5px;
+}
+
+.info-value {
+  font-size: 16px;
+  color: #333;
+  font-weight: 500;
+}
+
+.action-list h4 {
+  margin: 15px 0 10px;
+  font-size: 16px;
+  color: #333;
+}
+
+.action-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  background: #f9f9f9;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.action-index {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  background: #409eff;
+  color: white;
+  border-radius: 50%;
+  margin-right: 10px;
+  font-size: 12px;
+}
+
+.action-name {
+  flex: 1;
+  color: #333;
+  font-weight: 500;
+}
+
+.action-muscle {
+  color: #999;
+  font-size: 13px;
+  margin-left: 8px;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.action-detail-content {
+  padding: 10px 0;
+}
+
+.action-header {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.action-detail-content h3 {
+  margin: 10px 0;
+  font-size: 20px;
+  color: #333;
+}
+
+.action-description {
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 15px;
+}
+
+.action-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin: 20px 0;
+}
+
+.action-tips h4 {
+  margin: 15px 0 10px;
+  font-size: 16px;
+  color: #333;
+}
+
+.action-tips p {
+  color: #666;
+  line-height: 1.6;
+}
+.action-tips p {
+  color: #666;
+  line-height: 1.6;
+}
+
+.diet-detail-content {
+  padding: 10px 0;
+}
+
+.diet-header {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.diet-detail-content h3 {
+  margin: 10px 0;
+  font-size: 20px;
+  color: #333;
+}
+
+.diet-description {
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 15px;
+}
+
+.diet-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin: 20px 0;
+}
+
+.diet-tips h4 {
+  margin: 15px 0 10px;
+  font-size: 16px;
+  color: #333;
+}
+
+.diet-tips p {
+  color: #666;
+  line-height: 1.6;
 }
 </style>

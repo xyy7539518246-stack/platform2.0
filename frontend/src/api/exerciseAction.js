@@ -80,3 +80,15 @@ export const getExerciseActionByMuscle = (targetMuscle) => {
     params: { targetMuscle }
   });
 };
+/**
+ * 按难度查询动作
+ * @param {number} difficulty - 难度等级
+ * @returns {Promise}
+ */
+export const getExerciseActionByDifficulty = (difficulty) => {
+  return request({
+    url: '/exercise-action/by-difficulty',
+    method: 'GET',
+    params: { difficulty }
+  });
+};

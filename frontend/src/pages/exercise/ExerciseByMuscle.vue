@@ -34,7 +34,7 @@ import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { useRouter } from 'vue-router';
 // 假设你已经封装了动作相关的API
-import { getExercisesByMuscle } from '@/api/exercise';
+import { getExerciseActionByMuscle } from '@/api/exerciseAction';
 
 const router = useRouter();
 const selectedMuscle = ref('');
@@ -47,7 +47,7 @@ const fetchExercisesByMuscle = async () => {
   if (!selectedMuscle.value) return;
   
   try {
-    const res = await getExercisesByMuscle(selectedMuscle.value);
+    const res = await getExerciseActionByMuscle(selectedMuscle.value);
     if (res.code === 200) {
       exerciseList.value = res.data;
     }
