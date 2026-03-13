@@ -410,12 +410,12 @@ const handleRegister = async () => {
       registerData.email = form.value.email
     }
 
-    await axios.post('/user/register', registerData)
+    await request.post('/user/register', registerData)
 
     alert('注册成功！请登录')
     router.push('/login')
   } catch (error) {
-    alert(`注册失败：${error.response?.data?.msg || error.response?.data?.message || '注册失败，请稍后重试'}`)
+    alert(res.message || '注册失败')
   } finally {
     loading.value = false
   }
