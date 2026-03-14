@@ -13,9 +13,9 @@
               <el-icon style="margin-right: 4px;"><Star /></el-icon>
               {{ planDetail?.planType }}
             </el-tag>
-            <el-tag size="large" effect="light" :type="canCheckIn() ? 'success' : 'info'">
+            <el-tag size="large" effect="light" :type="planDetail?.status === 'DOING' ? 'success' : 'info'">
               <el-icon style="margin-right: 4px;"><CircleCheck /></el-icon>
-              {{ getPlanStatusText() }}
+              {{ planDetail?.status === 'DOING' ? '进行中' : planDetail?.status }}
             </el-tag>
             <el-tag size="large" effect="light" type="primary">
               <el-icon style="margin-right: 4px;"><Clock /></el-icon>
@@ -63,10 +63,10 @@
                   <div class="action-header">
                     <div class="action-number">{{ index + 1 }}</div>
                     <div class="action-info">
-                      <h4 class="action-name">{{ getActionName(action) }}</h4>
+                      <h4 class="action-name">{{ action.actionName || action.name }}</h4>
                       <el-tag size="small" type="success" effect="light">
                         <el-icon style="margin-right: 4px;"><Location /></el-icon>
-                        {{ getTargetMuscle(action) }}
+                        {{ action.targetMuscle || action.muscle || '全身' }}
                       </el-tag>
                     </div>
                   </div>
@@ -75,16 +75,16 @@
                     <div class="detail-row">
                       <div class="detail-item">
                         <el-icon :size="18" color="#409EFF"><Grid /></el-icon>
-                        <span>次数：<strong>{{ action.reps || '-' }}</strong> 次</span>
+                        <span>组数：<strong>{{ action.sets || '-' }}</strong> 组</span>
                       </div>
                       <div class="detail-item">
                         <el-icon :size="18" color="#67c23a"><TrendCharts /></el-icon>
-                        <span>难度：<strong>{{ getDifficultyText(getActionDifficulty(action)) }}</strong></span>
+                        <span>次数：<strong>{{ action.reps || '-' }}</strong> 次</span>
                       </div>
                     </div>
-                    <p v-if="getActionDescription(action)" class="action-desc">
+                    <p v-if="action.description" class="action-desc">
                       <el-icon><Document /></el-icon>
-                      说明：{{ getActionDescription(action) }}
+                      说明：{{ action.description }}
                     </p>
                   </div>
                 </el-card>
@@ -92,6 +92,64 @@
             </el-timeline>
 
             <el-empty v-if="!actionList || actionList.length === 0" description="暂无动作数据" :image-size="200" />
+          </el-card>
+
+          <!-- 饮食计划卡片 -->
+          <el-card v-if="dietPlans && dietPlans.length > 0" class="diet-card" shadow="hover">
+            <template #header>
+              <div class="card-header">
+                <div class="header-title">
+                  <el-icon><Food /></el-icon>
+                  <span>关联饮食计划</span>
+                </div>
+                <el-tag type="success" effect="plain" round>
+                  共 {{ dietPlans.length }} 个计划
+                </el-tag>
+              </div>
+            </template>
+
+            <div class="diet-list">
+              <el-card v-for="(diet, index) in dietPlans" :key="diet.dietId" class="diet-item" shadow="hover">
+                <div class="diet-header">
+                  <div class="diet-info">
+                    <h4 class="diet-name">
+                      <el-icon :size="18" color="#2ecc71"><Food /></el-icon>
+                      {{ diet.planName || diet.dietName }}
+                    </h4>
+                    <div class="diet-tags">
+                      <el-tag size="small" type="success" effect="light">
+                        <el-icon style="margin-right: 4px;"><Clock /></el-icon>
+                        {{ diet.mealType }}
+                      </el-tag>
+                      <el-tag size="small" type="warning" effect="light">
+                        <el-icon style="margin-right: 4px;"><Food /></el-icon>
+                        {{ diet.calories }} 大卡
+                      </el-tag>
+                    </div>
+                  </div>
+                </div>
+
+                <div v-if="diet.materials || diet.ingredients" class="diet-materials">
+                  <div class="materials-label">
+                    <el-icon :size="16" color="#67c23a"><ShoppingBag /></el-icon>
+                    <span>食材：</span>
+                  </div>
+                  <p class="materials-text">{{ diet.materials || diet.ingredients }}</p>
+                </div>
+
+                <div class="diet-actions">
+                  <el-button
+                      type="success"
+                      size="small"
+                      @click="toDietDetail(diet.dietId)"
+                      round
+                  >
+                    <el-icon><View /></el-icon>
+                    查看详情
+                  </el-button>
+                </div>
+              </el-card>
+            </div>
           </el-card>
         </el-col>
 
@@ -146,13 +204,16 @@
             <div class="checkin-content">
               <div class="checkin-status">
                 <div class="status-icon">
-                  <el-icon :size="40" :color="getPlanStatusColor()">
-                    <component :is="getPlanStatusIcon()" />
+                  <el-icon v-if="planDetail.status === 'ON_GOING'" :size="40" color="#67c23a">
+                    <CircleCheck />
+                  </el-icon>
+                  <el-icon v-else :size="40" color="#909399">
+                    <CircleClose />
                   </el-icon>
                 </div>
                 <div class="status-text">
-                  <h4>{{ getPlanStatusText() }}</h4>
-                  <p>{{ canCheckIn() ? '坚持就是胜利，继续加油！' : '当前状态无法打卡' }}</p>
+                  <h4>{{  planDetail.status === 'ON_GOING' ? '计划进行中' : '计划未开始/已结束' }}</h4>
+                  <p>{{  planDetail.status === 'ON_GOING'? '坚持就是胜利，继续加油！' : '当前状态无法打卡' }}</p>
                 </div>
               </div>
 
@@ -160,7 +221,6 @@
                   type="success"
                   @click="handleCheckIn"
                   :loading="checkingIn"
-                  :disabled="!canCheckIn()"
                   class="check-in-btn"
                   size="large"
                   round
@@ -227,6 +287,7 @@ import {
   Trophy,
   Star,
   CircleCheck,
+  CircleClose,
   Clock,
   Document,
   Location,
@@ -238,7 +299,8 @@ import {
   Bell,
   Warning,
   Food,
-  Moon
+  ShoppingBag,
+  View
 } from '@element-plus/icons-vue';
 import { getPlanDetail, checkInPlan } from '@/api/fitness';
 
@@ -246,30 +308,10 @@ const route = useRoute();
 const router = useRouter();
 const planDetail = ref(null);
 const actionList = ref([]);
+const dietPlans = ref([]);
 const loading = ref(false);
 const checkingIn = ref(false);
 const planId = route.params.planId;
-
-// 获取动作名称的辅助函数
-const getActionName = (action) => {
-  // 后端返回的数据结构：{ action: { name: 'xxx' }, reps: 10 }
-  return action?.action?.name || '未知动作';
-};
-
-// 获取目标肌群的辅助函数
-const getTargetMuscle = (action) => {
-  return action?.action?.targetMuscle || action?.targetMuscle || '全身';
-};
-
-// 获取动作描述的辅助函数
-const getActionDescription = (action) => {
-  return action?.action?.description || action?.description;
-};
-
-// 获取难度等级的辅助函数
-const getActionDifficulty = (action) => {
-  return action?.action?.difficulty || action?.difficulty;
-};
 
 const goBack = () => {
   router.push('/fitness/list');
@@ -286,17 +328,6 @@ const formatTime = (time) => {
   return `${year}-${month}-${day} ${hours}:${minutes}`;
 };
 
-const getDifficultyText = (difficulty) => {
-  if (!difficulty) return '-';
-  const difficultyMap = {
-    1: '初级',
-    2: '中级',
-    3: '高级',
-    4: '专家级'
-  };
-  return difficultyMap[difficulty] || '-';
-};
-
 const fetchPlanDetail = async () => {
   loading.value = true;
   try {
@@ -308,9 +339,10 @@ const fetchPlanDetail = async () => {
           res.data.actions ||
           res.data.trainingActions ||
           [];
+      dietPlans.value = res.data.dietPlans || [];
       console.log('计划详情:', planDetail.value);
       console.log('动作列表:', actionList.value);
-      console.log('第一个动作详情:', actionList.value[0]);
+      console.log('饮食计划:', dietPlans.value);
     } else {
       ElMessage.error('获取计划详情失败');
       setTimeout(() => goBack(), 1500);
@@ -325,61 +357,24 @@ const fetchPlanDetail = async () => {
 };
 
 const handleCheckIn = async () => {
-  if (!canCheckIn()) {
-    ElMessage.warning('当前状态无法打卡');
-    return;
-  }
-
   checkingIn.value = true;
   try {
     const res = await checkInPlan(planId);
     if (res.code === 200) {
       ElMessage.success('打卡成功！');
-      // 更新打卡次数
-      if (planDetail.value) {
-        planDetail.value.checkInTimes = (planDetail.value.checkInTimes || 0) + 1;
-      }
+      fetchPlanDetail();
     } else {
       ElMessage.error(res.message || '打卡失败');
     }
   } catch (error) {
-    console.error('打卡失败：', error);
-    ElMessage.error(error.response?.data?.message || '今日已打卡或打卡失败');
+    ElMessage.error('今日已打卡或打卡失败');
   } finally {
     checkingIn.value = false;
   }
 };
 
-// 判断是否可以打卡
-const canCheckIn = () => {
-  if (!planDetail.value) return false;
-  const status = planDetail.value.status;
-  // 支持字符串和枚举对象两种格式
-  return status === 'DOING' || status === 'ON_GOING' || status?.value === 'ON_GOING';
-};
-
-// 获取计划状态图标
-const getPlanStatusIcon = () => {
-  if (!planDetail.value) return 'CircleClose';
-  const status = planDetail.value.status;
-  return (status === 'DOING' || status === 'ON_GOING' || status?.value === 'ON_GOING') ? 'CircleCheck' : 'CircleClose';
-};
-
-// 获取计划状态颜色
-const getPlanStatusColor = () => {
-  if (!planDetail.value) return '#909399';
-  const status = planDetail.value.status;
-  return (status === 'DOING' || status === 'ON_GOING' || status?.value === 'ON_GOING') ? '#67c23a' : '#909399';
-};
-
-// 获取计划状态文字
-const getPlanStatusText = () => {
-  if (!planDetail.value) return '计划状态未知';
-  const status = planDetail.value.status;
-  if (status === 'DOING' || status === 'ON_GOING' || status?.value === 'ON_GOING') {
-    return '计划进行中';
-  }
-  return '计划未开始/已结束';
+const toDietDetail = (dietId) => {
+  router.push(`/diet/detail/${dietId}`);
 };
 
 onMounted(() => {
@@ -458,7 +453,7 @@ onMounted(() => {
 }
 
 /* 卡片通用样式 */
-.actions-card, .info-card, .checkin-card, .tips-card {
+.actions-card, .info-card, .checkin-card, .tips-card, .diet-card {
   border-radius: 16px;
   border: none;
   overflow: hidden;
@@ -551,9 +546,9 @@ onMounted(() => {
 .detail-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 6px;
   color: #666;
+  font-size: 14px;
 }
 
 .detail-item strong {
@@ -562,9 +557,11 @@ onMounted(() => {
 }
 
 .action-desc {
-  margin: 0;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #dcdfe6;
+  color: #666;
   font-size: 13px;
-  color: #909399;
   line-height: 1.6;
   display: flex;
   align-items: flex-start;
@@ -572,20 +569,12 @@ onMounted(() => {
 }
 
 .action-desc .el-icon {
-  margin-top: 2px;
+  flex-shrink: 0;
 }
 
-/* 计划详情描述 */
+/* 计划信息描述列表 */
 .plan-descriptions {
-  :deep(.el-descriptions__label) {
-    font-weight: 600;
-    color: #666;
-    width: 100px;
-  }
-
-  :deep(.el-descriptions__content) {
-    color: #333;
-  }
+  margin-top: 10px;
 }
 
 .desc-value {
@@ -597,6 +586,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+  color: #666;
 }
 
 /* 打卡卡片 */
@@ -607,12 +597,11 @@ onMounted(() => {
 .checkin-status {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 20px;
-  background: linear-gradient(135deg, #f0f8ff 0%, #e6f2ff 100%);
+  gap: 15px;
+  padding: 15px;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
   border-radius: 12px;
   margin-bottom: 20px;
-  border: 2px solid #d9ecff;
 }
 
 .status-icon {
@@ -620,36 +609,36 @@ onMounted(() => {
 }
 
 .status-text h4 {
-  margin: 0 0 8px 0;
-  font-size: 18px;
-  font-weight: 600;
+  margin: 0 0 5px 0;
+  font-size: 16px;
   color: #333;
+  font-weight: 600;
 }
 
 .status-text p {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   color: #666;
 }
 
 .check-in-btn {
   width: 100%;
-  height: 50px;
-  font-size: 16px;
+  margin-bottom: 20px;
   font-weight: 600;
+  font-size: 16px;
+  padding: 15px 0;
   background: linear-gradient(135deg, #67c23a 0%, #85ce61 100%);
   border: none;
-  box-shadow: 0 4px 16px rgba(103, 194, 58, 0.3);
-  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(103, 194, 58, 0.3);
 }
 
-.check-in-btn:hover:not(:disabled) {
+.check-in-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(103, 194, 58, 0.4);
+  box-shadow: 0 6px 16px rgba(103, 194, 58, 0.4);
 }
 
 .check-in-btn:disabled {
-  background: #dcdfe6;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -657,9 +646,8 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-around;
-  padding: 20px 0;
-  margin-top: 20px;
-  background: #f5f7fa;
+  padding: 20px;
+  background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
   border-radius: 12px;
 }
 
@@ -668,19 +656,19 @@ onMounted(() => {
 }
 
 .stat-value {
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 32px;
+  font-weight: bold;
   color: #409EFF;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
 .stat-label {
   font-size: 13px;
-  color: #909399;
+  color: #666;
 }
 
 .stat-divider {
-  width: 2px;
+  width: 1px;
   height: 40px;
   background: #dcdfe6;
 }
@@ -698,14 +686,121 @@ onMounted(() => {
   margin-bottom: 8px;
   background: #f5f7fa;
   border-radius: 8px;
-  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+.tip-item:hover {
+  background: #ecf5ff;
+  transform: translateX(5px);
+}
+
+.tip-item span {
   color: #666;
+  font-size: 14px;
+}
+
+/* 饮食计划卡片 */
+.diet-card {
+  margin-top: 20px;
+}
+
+.diet-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 15px;
+  padding: 10px 0;
+}
+
+.diet-item {
+  border-radius: 12px;
+  border: 2px solid #e1f3d8;
+  transition: all 0.3s ease;
+}
+
+.diet-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(46, 204, 113, 0.2);
+  border-color: #2ecc71;
+}
+
+.diet-header {
+  margin-bottom: 15px;
+}
+
+.diet-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.diet-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.diet-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.diet-materials {
+  background: #f9fff9;
+  padding: 12px;
+  border-radius: 8px;
+  border-left: 3px solid #2ecc71;
+  margin-bottom: 15px;
+}
+
+.materials-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #666;
+  font-weight: 600;
+}
+
+.materials-text {
+  line-height: 1.6;
+  color: #666;
+  font-size: 14px;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.diet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.diet-actions .el-button {
+  background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+  border: none;
+  padding: 8px 20px;
+  font-weight: 600;
+}
+
+.diet-actions .el-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(46, 204, 113, 0.3);
 }
 
 /* 响应式设计 */
 @media (max-width: 992px) {
-  .main-content {
-    padding: 20px 15px;
+  .banner-text h1 {
+    font-size: 28px;
+  }
+
+  .diet-list {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -721,12 +816,15 @@ onMounted(() => {
   }
 
   .banner-text h1 {
-    font-size: 26px;
+    font-size: 24px;
   }
 
-  .action-header {
-    flex-direction: column;
-    align-items: flex-start;
+  .main-content {
+    padding: 15px;
+  }
+
+  .diet-list {
+    grid-template-columns: 1fr;
   }
 }
 </style>
