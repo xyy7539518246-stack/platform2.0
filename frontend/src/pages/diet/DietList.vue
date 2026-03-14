@@ -47,22 +47,6 @@
             <el-option label="加餐" value="加餐" />
           </el-select>
 
-          <el-select
-              v-model="fitnessPlanIdFilter"
-              placeholder="关联健身计划"
-              clearable
-              @change="fetchDietList"
-              class="filter-select"
-          >
-            <el-option label="全部" value="" />
-            <el-option
-                v-for="plan in userFitnessPlans"
-                :key="plan.planId"
-                :label="plan.planName"
-                :value="plan.planId"
-            />
-          </el-select>
-
           <el-button type="primary" @click="fetchDietList" class="search-btn">
             <el-icon><Search /></el-icon>
             搜索
@@ -115,14 +99,6 @@
             </template>
           </el-table-column>
 
-          <el-table-column prop="fitnessPlanName" label="关联健身计划" min-width="150">
-            <template #default="scope">
-              <span class="fitness-plan-name">
-                {{ scope.row.fitnessPlanName || '未关联' }}
-              </span>
-            </template>
-          </el-table-column>
-
           <el-table-column label="操作" width="140" fixed="right" align="center">
             <template #default="scope">
               <el-button
@@ -171,29 +147,15 @@ import {
   HomeFilled
 } from '@element-plus/icons-vue';
 import { getDietPlanList } from '@/api/dietPlan';
-import { getMyPlanList } from '@/api/fitness';
 
 const router = useRouter();
 const dietList = ref([]);
-const userFitnessPlans = ref([]);
 const searchQuery = ref('');
 const mealTypeFilter = ref('');
-const fitnessPlanIdFilter = ref('');
 const currentPage = ref(1);
 const pageSize = ref(10);
 const total = ref(0);
 const loading = ref(false);
-
-const fetchUserFitnessPlans = async () => {
-  try {
-    const res = await getMyPlanList();
-    if (res.code === 200) {
-      userFitnessPlans.value = res.data?.records || res.data?.list || [];
-    }
-  } catch (error) {
-    console.error('获取用户健身计划失败：', error);
-  }
-};
 
 const fetchDietList = async () => {
   loading.value = true;
@@ -202,8 +164,7 @@ const fetchDietList = async () => {
       pageNum: currentPage.value,
       pageSize: pageSize.value,
       dietName: searchQuery.value,
-      mealType: mealTypeFilter.value,
-      fitnessPlanId: fitnessPlanIdFilter.value
+      mealType: mealTypeFilter.value
     });
 
     console.log('饮食列表响应:', res);
@@ -247,7 +208,6 @@ const goToHome = () => {
 };
 
 onMounted(() => {
-  fetchUserFitnessPlans();
   fetchDietList();
 });
 </script>
@@ -413,11 +373,6 @@ onMounted(() => {
 .diet-name {
   font-weight: 500;
   color: #333;
-}
-
-.fitness-plan-name {
-  color: #666;
-  font-size: 13px;
 }
 
 .view-btn {

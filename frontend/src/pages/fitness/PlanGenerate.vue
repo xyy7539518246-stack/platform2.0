@@ -10,6 +10,12 @@
           <h1>个性化健身计划生成</h1>
           <p>AI 智能定制，打造专属你的训练方案</p>
         </div>
+        <div class="banner-actions">
+          <el-button @click="goToHome" class="home-btn" round>
+            <el-icon><HomeFilled /></el-icon>
+            返回首页
+          </el-button>
+        </div>
       </div>
     </div>
 
@@ -241,7 +247,8 @@ import {
   Warning,
   CircleCheck,
   Food,
-  Moon
+  Moon,
+  HomeFilled
 } from '@element-plus/icons-vue';
 import { generateFitnessPlan } from '@/api/fitness';
 
@@ -282,6 +289,10 @@ const formRules = ref({
   ]
 });
 
+// 返回首页
+const goToHome = () => {
+  router.push('/user/home');
+};
 // 切换器械
 const toggleEquipment = (value) => {
   const index = form.value.equipment.indexOf(value);
@@ -393,6 +404,7 @@ const handleGenerate = async () => {
   display: flex;
   align-items: center;
   gap: 20px;
+  position: relative;
 }
 
 .banner-icon {
@@ -406,6 +418,9 @@ const handleGenerate = async () => {
   color: white;
   backdrop-filter: blur(10px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+.banner-text {
+  flex: 1;
 }
 
 .banner-text h1 {
@@ -421,6 +436,30 @@ const handleGenerate = async () => {
   color: rgba(255, 255, 255, 0.9);
   margin: 0;
   font-size: 15px;
+}
+/* 返回首页按钮 */
+.banner-actions {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.home-btn {
+  background: rgba(255, 255, 255, 0.2);
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  color: white;
+  padding: 10px 20px;
+  font-weight: 600;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+}
+
+.home-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+  border-color: white;
+  transform: translateY(-50%) translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.3);
 }
 
 /* 主要内容区 */
@@ -758,6 +797,39 @@ const handleGenerate = async () => {
   :deep(.el-radio-button__inner) {
     width: 100% !important;
     margin: 8px 0 !important;
+  }
+}
+@media (max-width: 992px) {
+  .banner-content {
+    flex-wrap: wrap;
+  }
+
+  .banner-actions {
+    position: static;
+    transform: none;
+    width: 100%;
+    margin-top: 20px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 768px) {
+  .banner-content {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .banner-icon {
+    width: 70px;
+    height: 70px;
+  }
+
+  .banner-text h1 {
+    font-size: 26px;
+  }
+
+  .banner-actions {
+    margin-top: 15px;
   }
 }
 </style>

@@ -93,6 +93,64 @@
 
             <el-empty v-if="!actionList || actionList.length === 0" description="暂无动作数据" :image-size="200" />
           </el-card>
+
+          <!-- 饮食计划卡片 -->
+          <el-card v-if="dietPlans && dietPlans.length > 0" class="diet-card" shadow="hover">
+            <template #header>
+              <div class="card-header">
+                <div class="header-title">
+                  <el-icon><Food /></el-icon>
+                  <span>关联饮食计划</span>
+                </div>
+                <el-tag type="success" effect="plain" round>
+                  共 {{ dietPlans.length }} 个计划
+                </el-tag>
+              </div>
+            </template>
+
+            <div class="diet-list">
+              <el-card v-for="(diet, index) in dietPlans" :key="diet.dietId" class="diet-item" shadow="hover">
+                <div class="diet-header">
+                  <div class="diet-info">
+                    <h4 class="diet-name">
+                      <el-icon :size="18" color="#2ecc71"><Food /></el-icon>
+                      {{ diet.planName || diet.dietName }}
+                    </h4>
+                    <div class="diet-tags">
+                      <el-tag size="small" type="success" effect="light">
+                        <el-icon style="margin-right: 4px;"><Clock /></el-icon>
+                        {{ diet.mealType }}
+                      </el-tag>
+                      <el-tag size="small" type="warning" effect="light">
+                        <el-icon style="margin-right: 4px;"><Food /></el-icon>
+                        {{ diet.calories }} 大卡
+                      </el-tag>
+                    </div>
+                  </div>
+                </div>
+
+                <div v-if="diet.materials || diet.ingredients" class="diet-materials">
+                  <div class="materials-label">
+                    <el-icon :size="16" color="#67c23a"><ShoppingBag /></el-icon>
+                    <span>食材：</span>
+                  </div>
+                  <p class="materials-text">{{ diet.materials || diet.ingredients }}</p>
+                </div>
+
+                <div class="diet-actions">
+                  <el-button
+                      type="success"
+                      size="small"
+                      @click="toDietDetail(diet.dietId)"
+                      round
+                  >
+                    <el-icon><View /></el-icon>
+                    查看详情
+                  </el-button>
+                </div>
+              </el-card>
+            </div>
+          </el-card>
         </el-col>
 
         <!-- 右侧：计划信息和打卡 -->
@@ -146,13 +204,16 @@
             <div class="checkin-content">
               <div class="checkin-status">
                 <div class="status-icon">
-                  <el-icon :size="40" :color="planDetail.status === 'DOING' ? '#67c23a' : '#909399'">
-                    {{ planDetail.status === 'DOING' ? 'CircleCheck' : 'CircleClose' }}
+                  <el-icon v-if="planDetail.status === 'ON_GOING'" :size="40" color="#67c23a">
+                    <CircleCheck />
+                  </el-icon>
+                  <el-icon v-else :size="40" color="#909399">
+                    <CircleClose />
                   </el-icon>
                 </div>
                 <div class="status-text">
-                  <h4>{{ planDetail.status === 'DOING' ? '计划进行中' : '计划未开始/已结束' }}</h4>
-                  <p>{{ planDetail.status === 'DOING' ? '坚持就是胜利，继续加油！' : '当前状态无法打卡' }}</p>
+                  <h4>{{  planDetail.status === 'ON_GOING' ? '计划进行中' : '计划未开始/已结束' }}</h4>
+                  <p>{{  planDetail.status === 'ON_GOING'? '坚持就是胜利，继续加油！' : '当前状态无法打卡' }}</p>
                 </div>
               </div>
 
@@ -160,7 +221,6 @@
                   type="success"
                   @click="handleCheckIn"
                   :loading="checkingIn"
-                  :disabled="planDetail.status !== 'DOING'"
                   class="check-in-btn"
                   size="large"
                   round
@@ -227,6 +287,7 @@ import {
   Trophy,
   Star,
   CircleCheck,
+  CircleClose,
   Clock,
   Document,
   Location,
@@ -238,7 +299,8 @@ import {
   Bell,
   Warning,
   Food,
-  Moon
+  ShoppingBag,
+  View
 } from '@element-plus/icons-vue';
 import { getPlanDetail, checkInPlan } from '@/api/fitness';
 
@@ -246,6 +308,7 @@ const route = useRoute();
 const router = useRouter();
 const planDetail = ref(null);
 const actionList = ref([]);
+const dietPlans = ref([]);
 const loading = ref(false);
 const checkingIn = ref(false);
 const planId = route.params.planId;
@@ -276,8 +339,10 @@ const fetchPlanDetail = async () => {
           res.data.actions ||
           res.data.trainingActions ||
           [];
+      dietPlans.value = res.data.dietPlans || [];
       console.log('计划详情:', planDetail.value);
       console.log('动作列表:', actionList.value);
+      console.log('饮食计划:', dietPlans.value);
     } else {
       ElMessage.error('获取计划详情失败');
       setTimeout(() => goBack(), 1500);
@@ -306,6 +371,10 @@ const handleCheckIn = async () => {
   } finally {
     checkingIn.value = false;
   }
+};
+
+const toDietDetail = (dietId) => {
+  router.push(`/diet/detail/${dietId}`);
 };
 
 onMounted(() => {
@@ -384,7 +453,7 @@ onMounted(() => {
 }
 
 /* 卡片通用样式 */
-.actions-card, .info-card, .checkin-card, .tips-card {
+.actions-card, .info-card, .checkin-card, .tips-card, .diet-card {
   border-radius: 16px;
   border: none;
   overflow: hidden;
@@ -477,9 +546,9 @@ onMounted(() => {
 .detail-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 6px;
   color: #666;
+  font-size: 14px;
 }
 
 .detail-item strong {
@@ -488,9 +557,11 @@ onMounted(() => {
 }
 
 .action-desc {
-  margin: 0;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #dcdfe6;
+  color: #666;
   font-size: 13px;
-  color: #909399;
   line-height: 1.6;
   display: flex;
   align-items: flex-start;
@@ -498,20 +569,12 @@ onMounted(() => {
 }
 
 .action-desc .el-icon {
-  margin-top: 2px;
+  flex-shrink: 0;
 }
 
-/* 计划详情描述 */
+/* 计划信息描述列表 */
 .plan-descriptions {
-  :deep(.el-descriptions__label) {
-    font-weight: 600;
-    color: #666;
-    width: 100px;
-  }
-
-  :deep(.el-descriptions__content) {
-    color: #333;
-  }
+  margin-top: 10px;
 }
 
 .desc-value {
@@ -523,6 +586,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+  color: #666;
 }
 
 /* 打卡卡片 */
@@ -533,12 +597,11 @@ onMounted(() => {
 .checkin-status {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 20px;
-  background: linear-gradient(135deg, #f0f8ff 0%, #e6f2ff 100%);
+  gap: 15px;
+  padding: 15px;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
   border-radius: 12px;
   margin-bottom: 20px;
-  border: 2px solid #d9ecff;
 }
 
 .status-icon {
@@ -546,36 +609,36 @@ onMounted(() => {
 }
 
 .status-text h4 {
-  margin: 0 0 8px 0;
-  font-size: 18px;
-  font-weight: 600;
+  margin: 0 0 5px 0;
+  font-size: 16px;
   color: #333;
+  font-weight: 600;
 }
 
 .status-text p {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   color: #666;
 }
 
 .check-in-btn {
   width: 100%;
-  height: 50px;
-  font-size: 16px;
+  margin-bottom: 20px;
   font-weight: 600;
+  font-size: 16px;
+  padding: 15px 0;
   background: linear-gradient(135deg, #67c23a 0%, #85ce61 100%);
   border: none;
-  box-shadow: 0 4px 16px rgba(103, 194, 58, 0.3);
-  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(103, 194, 58, 0.3);
 }
 
-.check-in-btn:hover:not(:disabled) {
+.check-in-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(103, 194, 58, 0.4);
+  box-shadow: 0 6px 16px rgba(103, 194, 58, 0.4);
 }
 
 .check-in-btn:disabled {
-  background: #dcdfe6;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -583,9 +646,8 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-around;
-  padding: 20px 0;
-  margin-top: 20px;
-  background: #f5f7fa;
+  padding: 20px;
+  background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
   border-radius: 12px;
 }
 
@@ -594,19 +656,19 @@ onMounted(() => {
 }
 
 .stat-value {
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 32px;
+  font-weight: bold;
   color: #409EFF;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
 .stat-label {
   font-size: 13px;
-  color: #909399;
+  color: #666;
 }
 
 .stat-divider {
-  width: 2px;
+  width: 1px;
   height: 40px;
   background: #dcdfe6;
 }
@@ -624,14 +686,121 @@ onMounted(() => {
   margin-bottom: 8px;
   background: #f5f7fa;
   border-radius: 8px;
-  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+.tip-item:hover {
+  background: #ecf5ff;
+  transform: translateX(5px);
+}
+
+.tip-item span {
   color: #666;
+  font-size: 14px;
+}
+
+/* 饮食计划卡片 */
+.diet-card {
+  margin-top: 20px;
+}
+
+.diet-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 15px;
+  padding: 10px 0;
+}
+
+.diet-item {
+  border-radius: 12px;
+  border: 2px solid #e1f3d8;
+  transition: all 0.3s ease;
+}
+
+.diet-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(46, 204, 113, 0.2);
+  border-color: #2ecc71;
+}
+
+.diet-header {
+  margin-bottom: 15px;
+}
+
+.diet-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.diet-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.diet-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.diet-materials {
+  background: #f9fff9;
+  padding: 12px;
+  border-radius: 8px;
+  border-left: 3px solid #2ecc71;
+  margin-bottom: 15px;
+}
+
+.materials-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #666;
+  font-weight: 600;
+}
+
+.materials-text {
+  line-height: 1.6;
+  color: #666;
+  font-size: 14px;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.diet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.diet-actions .el-button {
+  background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+  border: none;
+  padding: 8px 20px;
+  font-weight: 600;
+}
+
+.diet-actions .el-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(46, 204, 113, 0.3);
 }
 
 /* 响应式设计 */
 @media (max-width: 992px) {
-  .main-content {
-    padding: 20px 15px;
+  .banner-text h1 {
+    font-size: 28px;
+  }
+
+  .diet-list {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -647,12 +816,15 @@ onMounted(() => {
   }
 
   .banner-text h1 {
-    font-size: 26px;
+    font-size: 24px;
   }
 
-  .action-header {
-    flex-direction: column;
-    align-items: flex-start;
+  .main-content {
+    padding: 15px;
+  }
+
+  .diet-list {
+    grid-template-columns: 1fr;
   }
 }
 </style>
