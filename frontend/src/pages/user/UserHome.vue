@@ -50,7 +50,7 @@
             <span class="course-tag">{{ plan.planType || '通用' }}</span>
           </div>
           <div class="course-card-body">
-            <h3>{{ plan.planName || '健身计划' }}</h3>
+            <h3>{{ formatPlanName(plan.planName, plan.planType) || '健身计划' }}</h3>
             <p>{{ getPlanDescription(plan) }}</p>
           </div>
           <div class="course-card-footer">
@@ -147,7 +147,7 @@
           <el-tag size="large">{{ currentPlan.planType }}</el-tag>
           <el-tag size="large" type="success">{{ currentPlan.status || '进行中' }}</el-tag>
         </div>
-        <h3>{{ currentPlan.planName }}</h3>
+        <h3>{{ formatPlanName(currentPlan.planName, currentPlan.planType) }}</h3>
         <p class="plan-description">{{ getPlanDescription(currentPlan) }}</p>
         <el-divider />
         <div class="plan-info-grid">
@@ -304,6 +304,19 @@ const getPlanDescription = (plan) => {
   return typeDescriptions[plan.planType] || '个性化定制训练方案'
 }
 
+// 修复计划名称中重复的"计划"二字
+const formatPlanName = (planName, planType) => {
+  if (!planName) return ''
+  
+  // 如果 planName 包含 planType 且 planType 以"计划"结尾，则移除重复的"计划"
+  if (planType && planType.endsWith('计划') && planName.includes(planType)) {
+    // 例如："增肌计划计划 - 第 1 号"，planType="增肌计划"
+    // 替换后："增肌计划 - 第 1 号"
+    return planName.replace(new RegExp(`${planType}计划`, 'g'), planType)
+  }
+  
+  return planName
+}
 const getPlanDifficulty = (plan) => {
   if (plan.difficulty) return plan.difficulty
   const typeDifficulties = {
