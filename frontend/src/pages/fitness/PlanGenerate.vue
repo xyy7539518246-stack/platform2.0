@@ -569,20 +569,26 @@ const handleGenerate = async () => {
 /* 目标单选 */
 .goal-radio {
   width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 :deep(.el-radio-button) {
-  margin: 8px;
+  flex: 1;
+  margin: 0;
 }
 
 :deep(.el-radio-button__inner) {
   border-radius: 12px !important;
   border: 2px solid #e4e7ed !important;
   padding: 16px !important;
-  width: calc(33.33% - 16px) !important;
+  width: 100% !important;
   text-align: left !important;
   transition: all 0.3s ease !important;
   background: #f5f7fa !important;
+  display: flex;
+  align-items: center;
 }
 
 :deep(.el-radio-button.is-active .el-radio-button__inner) {
