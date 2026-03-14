@@ -13,9 +13,9 @@
               <el-icon style="margin-right: 4px;"><Star /></el-icon>
               {{ planDetail?.planType }}
             </el-tag>
-            <el-tag size="large" effect="light" :type="canCheckIn() ? 'success' : 'info'">
+            <el-tag size="large" effect="light" :type="planDetail?.status === 'DOING' ? 'success' : 'info'">
               <el-icon style="margin-right: 4px;"><CircleCheck /></el-icon>
-              {{ getPlanStatusText() }}
+              {{ planDetail?.status === 'DOING' ? '进行中' : planDetail?.status }}
             </el-tag>
             <el-tag size="large" effect="light" type="primary">
               <el-icon style="margin-right: 4px;"><Clock /></el-icon>
@@ -63,10 +63,10 @@
                   <div class="action-header">
                     <div class="action-number">{{ index + 1 }}</div>
                     <div class="action-info">
-                      <h4 class="action-name">{{ getActionName(action) }}</h4>
+                      <h4 class="action-name">{{ action.actionName || action.name }}</h4>
                       <el-tag size="small" type="success" effect="light">
                         <el-icon style="margin-right: 4px;"><Location /></el-icon>
-                        {{ getTargetMuscle(action) }}
+                        {{ action.targetMuscle || action.muscle || '全身' }}
                       </el-tag>
                     </div>
                   </div>
@@ -75,16 +75,16 @@
                     <div class="detail-row">
                       <div class="detail-item">
                         <el-icon :size="18" color="#409EFF"><Grid /></el-icon>
-                        <span>次数：<strong>{{ action.reps || '-' }}</strong> 次</span>
+                        <span>组数：<strong>{{ action.sets || '-' }}</strong> 组</span>
                       </div>
                       <div class="detail-item">
                         <el-icon :size="18" color="#67c23a"><TrendCharts /></el-icon>
-                        <span>难度：<strong>{{ getDifficultyText(getActionDifficulty(action)) }}</strong></span>
+                        <span>次数：<strong>{{ action.reps || '-' }}</strong> 次</span>
                       </div>
                     </div>
-                    <p v-if="getActionDescription(action)" class="action-desc">
+                    <p v-if="action.description" class="action-desc">
                       <el-icon><Document /></el-icon>
-                      说明：{{ getActionDescription(action) }}
+                      说明：{{ action.description }}
                     </p>
                   </div>
                 </el-card>
@@ -146,13 +146,13 @@
             <div class="checkin-content">
               <div class="checkin-status">
                 <div class="status-icon">
-                  <el-icon :size="40" :color="getPlanStatusColor()">
-                    <component :is="getPlanStatusIcon()" />
+                  <el-icon :size="40" :color="planDetail.status === 'DOING' ? '#67c23a' : '#909399'">
+                    {{ planDetail.status === 'DOING' ? 'CircleCheck' : 'CircleClose' }}
                   </el-icon>
                 </div>
                 <div class="status-text">
-                  <h4>{{ getPlanStatusText() }}</h4>
-                  <p>{{ canCheckIn() ? '坚持就是胜利，继续加油！' : '当前状态无法打卡' }}</p>
+                  <h4>{{ planDetail.status === 'DOING' ? '计划进行中' : '计划未开始/已结束' }}</h4>
+                  <p>{{ planDetail.status === 'DOING' ? '坚持就是胜利，继续加油！' : '当前状态无法打卡' }}</p>
                 </div>
               </div>
 
@@ -160,7 +160,7 @@
                   type="success"
                   @click="handleCheckIn"
                   :loading="checkingIn"
-                  :disabled="!canCheckIn()"
+                  :disabled="planDetail.status !== 'DOING'"
                   class="check-in-btn"
                   size="large"
                   round
@@ -250,27 +250,6 @@ const loading = ref(false);
 const checkingIn = ref(false);
 const planId = route.params.planId;
 
-// 获取动作名称的辅助函数
-const getActionName = (action) => {
-  // 后端返回的数据结构：{ action: { name: 'xxx' }, reps: 10 }
-  return action?.action?.name || '未知动作';
-};
-
-// 获取目标肌群的辅助函数
-const getTargetMuscle = (action) => {
-  return action?.action?.targetMuscle || action?.targetMuscle || '全身';
-};
-
-// 获取动作描述的辅助函数
-const getActionDescription = (action) => {
-  return action?.action?.description || action?.description;
-};
-
-// 获取难度等级的辅助函数
-const getActionDifficulty = (action) => {
-  return action?.action?.difficulty || action?.difficulty;
-};
-
 const goBack = () => {
   router.push('/fitness/list');
 };
@@ -286,17 +265,6 @@ const formatTime = (time) => {
   return `${year}-${month}-${day} ${hours}:${minutes}`;
 };
 
-const getDifficultyText = (difficulty) => {
-  if (!difficulty) return '-';
-  const difficultyMap = {
-    1: '初级',
-    2: '中级',
-    3: '高级',
-    4: '专家级'
-  };
-  return difficultyMap[difficulty] || '-';
-};
-
 const fetchPlanDetail = async () => {
   loading.value = true;
   try {
@@ -310,7 +278,6 @@ const fetchPlanDetail = async () => {
           [];
       console.log('计划详情:', planDetail.value);
       console.log('动作列表:', actionList.value);
-      console.log('第一个动作详情:', actionList.value[0]);
     } else {
       ElMessage.error('获取计划详情失败');
       setTimeout(() => goBack(), 1500);
@@ -325,61 +292,20 @@ const fetchPlanDetail = async () => {
 };
 
 const handleCheckIn = async () => {
-  if (!canCheckIn()) {
-    ElMessage.warning('当前状态无法打卡');
-    return;
-  }
-
   checkingIn.value = true;
   try {
     const res = await checkInPlan(planId);
     if (res.code === 200) {
       ElMessage.success('打卡成功！');
-      // 更新打卡次数
-      if (planDetail.value) {
-        planDetail.value.checkInTimes = (planDetail.value.checkInTimes || 0) + 1;
-      }
+      fetchPlanDetail();
     } else {
       ElMessage.error(res.message || '打卡失败');
     }
   } catch (error) {
-    console.error('打卡失败：', error);
-    ElMessage.error(error.response?.data?.message || '今日已打卡或打卡失败');
+    ElMessage.error('今日已打卡或打卡失败');
   } finally {
     checkingIn.value = false;
   }
-};
-
-// 判断是否可以打卡
-const canCheckIn = () => {
-  if (!planDetail.value) return false;
-  const status = planDetail.value.status;
-  // 支持字符串和枚举对象两种格式
-  return status === 'DOING' || status === 'ON_GOING' || status?.value === 'ON_GOING';
-};
-
-// 获取计划状态图标
-const getPlanStatusIcon = () => {
-  if (!planDetail.value) return 'CircleClose';
-  const status = planDetail.value.status;
-  return (status === 'DOING' || status === 'ON_GOING' || status?.value === 'ON_GOING') ? 'CircleCheck' : 'CircleClose';
-};
-
-// 获取计划状态颜色
-const getPlanStatusColor = () => {
-  if (!planDetail.value) return '#909399';
-  const status = planDetail.value.status;
-  return (status === 'DOING' || status === 'ON_GOING' || status?.value === 'ON_GOING') ? '#67c23a' : '#909399';
-};
-
-// 获取计划状态文字
-const getPlanStatusText = () => {
-  if (!planDetail.value) return '计划状态未知';
-  const status = planDetail.value.status;
-  if (status === 'DOING' || status === 'ON_GOING' || status?.value === 'ON_GOING') {
-    return '计划进行中';
-  }
-  return '计划未开始/已结束';
 };
 
 onMounted(() => {
