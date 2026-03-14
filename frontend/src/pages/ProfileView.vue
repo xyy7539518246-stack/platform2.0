@@ -89,11 +89,11 @@
             </div>
             <div class="info-item">
               <span class="label">注册时间：</span>
-              <span class="value">{{ userInfo.createTime || '未知' }}</span>
+              <span class="value">{{ formatTime(userInfo.registerTime) || '未知' }}</span>
             </div>
             <div class="info-item">
               <span class="label">最后登录：</span>
-              <span class="value">{{ userInfo.lastLoginTime || '未知' }}</span>
+              <span class="value">{{ formatTime(userInfo.loginTime) || '未知' }}</span>
             </div>
           </div>
         </div>
@@ -367,13 +367,33 @@ const getGenderText = (gender) => {
 // 健身目标文字转换
 const getFitnessGoalText = (goal) => {
   if (!goal) return '未填写'
+
+  // 如果是中文，直接返回
+  if (goal.includes('增肌') || goal.includes('减脂') || goal.includes('维持') || goal.includes('提升')) {
+    return goal
+  }
+
+  // 如果是英文枚举，转换为中文
   const goalMap = {
     FAT_LOSS: '减脂',
     MUSCLE_GAIN: '增肌',
     MAINTENANCE: '维持体型',
-    IMPROVE_STRENGTH: '提升力量'
+    IMPROVE_STRENGTH: '提升力量',
+    FLEXIBILITY: '提升柔韧性'
   }
-  return goalMap[goal] || '未填写'
+  return goalMap[goal] || goal
+}
+
+// 格式化时间
+const formatTime = (time) => {
+  if (!time) return ''
+  const date = new Date(time)
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  return `${year}-${month}-${day} ${hours}:${minutes}`
 }
 
 // 计算BMI

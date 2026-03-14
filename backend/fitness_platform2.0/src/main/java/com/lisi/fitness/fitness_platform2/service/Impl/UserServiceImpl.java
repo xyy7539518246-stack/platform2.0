@@ -681,6 +681,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
         }
 
         // 2. 转换为响应 DTO
+        // 2. 转换为响应 DTO
         return AdminUserDetailResponse.builder()
                 .userId(user.getUserId())
                 .username(user.getUsername())
@@ -694,6 +695,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserPO> implements 
                 .grade(user.getGrade() != null ? user.getGrade().name() : null)
                 .fitnessGoal(user.getFitnessGoal())
                 .role(user.getRole() != null ? user.getRole().name() : null)
+                .registerTime(user.getRegisterTime())
+                .loginTime(user.getLoginTime())
                 .createTime(user.getRegisterTime())
                 .updateTime(user.getLoginTime())
                 .build();

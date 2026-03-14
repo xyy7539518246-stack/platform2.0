@@ -135,11 +135,15 @@ public class UserPO implements Serializable {
     /**
      * 注册时间
      */
+    @TableField("register_time")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "Asia/Shanghai")
     private LocalDateTime registerTime;
 
     /**
      * 登录时间
      */
+    @TableField("login_time")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "Asia/Shanghai")
     private LocalDateTime loginTime;
 
     /**

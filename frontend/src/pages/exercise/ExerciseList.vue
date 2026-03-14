@@ -36,22 +36,17 @@
             </template>
           </el-input>
 
-          <el-select
+          <el-input
               v-model="muscleFilter"
-              placeholder="目标肌群"
+              placeholder="输入目标肌群（如：胸肌、背部）"
               clearable
-              @change="fetchExerciseList"
+              @keyup.enter="fetchExerciseList"
               class="filter-select"
           >
-            <el-option label="全部" value="" />
-            <el-option label="胸肌" value="胸肌" />
-            <el-option label="背部" value="背部" />
-            <el-option label="腿部" value="腿部" />
-            <el-option label="肩部" value="肩部" />
-            <el-option label="手臂" value="手臂" />
-            <el-option label="核心" value="核心" />
-            <el-option label="臀部" value="臀部" />
-          </el-select>
+            <template #prefix>
+              <el-icon><Search /></el-icon>
+            </template>
+          </el-input>
 
           <el-select
               v-model="difficultyFilter"
@@ -247,7 +242,7 @@ const fetchExerciseList = async () => {
       pageNum: currentPage.value,
       pageSize: pageSize.value,
       name: searchQuery.value,
-      targetMuscle: muscleFilter.value,
+      targetMuscle: muscleFilter.value || undefined,
       difficulty: difficultyFilter.value ? Number(difficultyFilter.value) : undefined
     });
 

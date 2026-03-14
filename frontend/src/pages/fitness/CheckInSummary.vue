@@ -186,7 +186,11 @@ const goToHome = () => {
  */
 const fetchOngoingPlans = async () => {
   try {
-    const res = await getMyPlanList({ status: 'ON_GOING' });
+    const res = await getMyPlanList({
+      status: 'ON_GOING',
+      current: 1,
+      pageSize: 100 // 获取所有计划
+    });
     console.log('打卡页面获取到的健身计划:', res);
     if (res.code === 200 && res.data && res.data.records) {
       ongoingPlans.value = res.data.records;

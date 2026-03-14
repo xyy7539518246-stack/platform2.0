@@ -145,6 +145,9 @@ public class UserController {
                 .height(user.getHeight())
                 .weight(user.getWeight())
                 .fitnessGoal(user.getFitnessGoal())
+                .birthday(user.getBirthday())
+                .registerTime(user.getRegisterTime())
+                .loginTime(user.getLoginTime())
                 .build();
 
         return Result.success(response);
