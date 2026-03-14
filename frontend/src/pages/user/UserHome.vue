@@ -47,10 +47,10 @@
       <div class="course-grid" v-if="isLogin && userPlans.length > 0">
         <div class="course-card" v-for="plan in userPlans" :key="plan.planId" @click="showPlanDetail(plan)">
           <div class="course-card-header">
-            <span class="course-tag">{{ plan.planType || '通用' }}</span>
+            <span class="course-tag">{{ (plan.planType || '通用').replace('计划', '') }}</span>
           </div>
           <div class="course-card-body">
-            <h3>{{ plan.planName || '健身计划' }}</h3>
+            <h3>{{ plan.planName || '健身' }}</h3>
             <p>{{ getPlanDescription(plan) }}</p>
           </div>
           <div class="course-card-footer">
@@ -123,7 +123,7 @@
             <span class="course-tag">{{ diet.mealType || '通用' }}</span>
           </div>
           <div class="course-card-body">
-            <h3>{{ diet.dietName || '饮食计划' }}</h3>
+            <h3>{{ diet.dietName || '饮食！' }}</h3>
             <p>{{ getDietDescription(diet) }}</p>
           </div>
           <div class="course-card-footer">
@@ -144,7 +144,7 @@
     <el-dialog v-model="planDetailVisible" title="健身计划详情" width="600px" :close-on-click-modal="false">
       <div v-if="currentPlan" class="plan-detail-content">
         <div class="plan-header">
-          <el-tag size="large">{{ currentPlan.planType }}</el-tag>
+          <el-tag size="large">{{ (currentPlan.planType || '通用').replace('计划', '') }}</el-tag>
           <el-tag size="large" type="success">{{ currentPlan.status || '进行中' }}</el-tag>
         </div>
         <h3>{{ currentPlan.planName }}</h3>
@@ -292,28 +292,35 @@ const todayGoal = computed(() => {
   const goals = ['完成 1 组核心训练', '打卡 30 分钟有氧运动', '喝够 2000ml 水', '保持 8 小时睡眠', '控制饮食热量摄入']
   return goals[Math.floor(Math.random() * goals.length)]
 })
-
 const getPlanDescription = (plan) => {
   if (plan.description) return plan.description
   const typeDescriptions = {
-    '增肌计划': '专注肌肉增长，提升力量水平',
-    '减脂计划': '高效燃脂，塑造完美身材',
-    '塑形计划': '线条雕刻，优化体态',
-    '康复计划': '恢复训练，重建体能'
+    '增肌': '专注肌肉增长，提升力量水平',
+    '减脂': '高效燃脂，塑造完美身材',
+    '塑形': '线条雕刻，优化体态',
+    '康复': '恢复训练，重建体能'
   }
-  return typeDescriptions[plan.planType] || '个性化定制训练方案'
+  const cleanType = plan.planType ? plan.planType.replace('计划', '') : ''
+  return typeDescriptions[cleanType] || '个性化定制训练方案'
 }
 
 const getPlanDifficulty = (plan) => {
   if (plan.difficulty) return plan.difficulty
   const typeDifficulties = {
-    '增肌计划': '中级',
-    '减脂计划': '初级',
-    '塑形计划': '中级',
-    '康复计划': '入门'
+    '增肌': '中级',
+    '减脂': '初级',
+    '塑形': '中级',
+    '康复': '入门'
   }
-  return typeDifficulties[plan.planType] || '入门'
+  const cleanType = plan.planType ? plan.planType.replace('计划', '') : ''
+  return typeDifficulties[cleanType] || '入门'
 }
+
+const formatPlanType = (planType) => {
+  if (!planType) return '通用'
+  return planType.replace('计划', '')
+}
+
 
 const getActionDescription = (action) => {
   if (action.description) return action.description
