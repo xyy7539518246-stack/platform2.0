@@ -63,10 +63,10 @@
                   <div class="action-header">
                     <div class="action-number">{{ index + 1 }}</div>
                     <div class="action-info">
-                      <h4 class="action-name">{{ action.action?.name || action.name || '未知动作' }}</h4>
+                      <h4 class="action-name">{{ getActionName(action) }}</h4>
                       <el-tag size="small" type="success" effect="light">
                         <el-icon style="margin-right: 4px;"><Location /></el-icon>
-                        {{ action.action?.targetMuscle || action.targetMuscle || action.muscle || '全身' }}
+                        {{ getTargetMuscle(action) }}
                       </el-tag>
                     </div>
                   </div>
@@ -75,16 +75,16 @@
                     <div class="detail-row">
                       <div class="detail-item">
                         <el-icon :size="18" color="#409EFF"><Grid /></el-icon>
-                        <span>次数：<strong>{{ action.reps || action.actionReps || '-' }}</strong> 次</span>
+                        <span>次数：<strong>{{ action.reps || '-' }}</strong> 次</span>
                       </div>
                       <div class="detail-item">
                         <el-icon :size="18" color="#67c23a"><TrendCharts /></el-icon>
-                        <span>难度：<strong>{{ getDifficultyText(action.action?.difficulty || action.difficulty) }}</strong></span>
+                        <span>难度：<strong>{{ getDifficultyText(getActionDifficulty(action)) }}</strong></span>
                       </div>
                     </div>
-                    <p v-if="action.action?.description || action.description" class="action-desc">
+                    <p v-if="getActionDescription(action)" class="action-desc">
                       <el-icon><Document /></el-icon>
-                      说明：{{ action.action?.description || action.description }}
+                      说明：{{ getActionDescription(action) }}
                     </p>
                   </div>
                 </el-card>
@@ -249,6 +249,27 @@ const actionList = ref([]);
 const loading = ref(false);
 const checkingIn = ref(false);
 const planId = route.params.planId;
+
+// 获取动作名称的辅助函数
+const getActionName = (action) => {
+  // 后端返回的数据结构：{ action: { name: 'xxx' }, reps: 10 }
+  return action?.action?.name || '未知动作';
+};
+
+// 获取目标肌群的辅助函数
+const getTargetMuscle = (action) => {
+  return action?.action?.targetMuscle || action?.targetMuscle || '全身';
+};
+
+// 获取动作描述的辅助函数
+const getActionDescription = (action) => {
+  return action?.action?.description || action?.description;
+};
+
+// 获取难度等级的辅助函数
+const getActionDifficulty = (action) => {
+  return action?.action?.difficulty || action?.difficulty;
+};
 
 const goBack = () => {
   router.push('/fitness/list');

@@ -515,17 +515,21 @@ public class FitnessPlanServiceImpl extends ServiceImpl<FitnessPlanMapper, Fitne
 
         return fitnessPlan;
     }
+// ... existing code ...
     /**
      * 自动生成计划名称
-     * 格式：{计划类型}计划 - 第{顺序号}号
-     * 例如：增肌计划 - 第 1 号
+     * 格式：{计划类型} - 第{顺序号}号
+     * 例如：增肌 - 第 1 号
      */
     private String generatePlanName(String planType, int planOrder) {
         if (planType == null || planType.trim().isEmpty()) {
             planType = "健身";
         }
-        return String.format("%s计划 - 第%d号", planType, planOrder);
+        // 移除计划类型中已有的"计划"字样，避免重复
+        String cleanPlanType = planType.replace("计划", "").trim();
+        return String.format("%s - 第%d号", cleanPlanType, planOrder);
     }
+
     /**
      * 保存饮食计划并返回响应 DTO 列表
      */
