@@ -72,52 +72,7 @@
             </el-descriptions>
           </el-card>
 
-          <el-card class="info-card" shadow="hover">
-            <template #header>
-              <div class="card-header">
-                <el-icon><Grid /></el-icon>
-                <span>营养元素</span>
-              </div>
-            </template>
-            <div class="nutrition-grid">
-              <div v-if="dietDetail.protein" class="nutrition-item">
-                <div class="nutrition-icon protein">
-                  <el-icon :size="24"><Grid /></el-icon>
-                </div>
-                <div class="nutrition-info">
-                  <span class="nutrition-label">蛋白质</span>
-                  <span class="nutrition-value">{{ dietDetail.protein }}g</span>
-                </div>
-              </div>
-              <div v-if="dietDetail.carbohydrate" class="nutrition-item">
-                <div class="nutrition-icon carb">
-                  <el-icon :size="24"><Grid /></el-icon>
-                </div>
-                <div class="nutrition-info">
-                  <span class="nutrition-label">碳水化合物</span>
-                  <span class="nutrition-value">{{ dietDetail.carbohydrate }}g</span>
-                </div>
-              </div>
-              <div v-if="dietDetail.fat" class="nutrition-item">
-                <div class="nutrition-icon fat">
-                  <el-icon :size="24"><Grid /></el-icon>
-                </div>
-                <div class="nutrition-info">
-                  <span class="nutrition-label">脂肪</span>
-                  <span class="nutrition-value">{{ dietDetail.fat }}g</span>
-                </div>
-              </div>
-              <div v-if="dietDetail.fiber" class="nutrition-item">
-                <div class="nutrition-icon fiber">
-                  <el-icon :size="24"><Grid /></el-icon>
-                </div>
-                <div class="nutrition-info">
-                  <span class="nutrition-label">膳食纤维</span>
-                  <span class="nutrition-value">{{ dietDetail.fiber }}g</span>
-                </div>
-              </div>
-            </div>
-          </el-card>
+
         </el-col>
 
         <!-- 右侧：食材和建议 -->
@@ -134,21 +89,6 @@
                 <p class="materials-text">{{ dietDetail.materials || dietDetail.ingredients }}</p>
               </div>
               <el-empty v-else description="暂无食材信息" :image-size="80" />
-            </div>
-          </el-card>
-
-          <el-card class="info-card" shadow="hover">
-            <template #header>
-              <div class="card-header">
-                <el-icon><Document /></el-icon>
-                <span>饮食建议</span>
-              </div>
-            </template>
-            <div class="suggestions-content">
-              <div v-if="dietDetail.suggestions" class="suggestions-text">
-                <p>{{ dietDetail.suggestions }}</p>
-              </div>
-              <el-empty v-else description="暂无饮食建议" :image-size="80" />
             </div>
           </el-card>
 
