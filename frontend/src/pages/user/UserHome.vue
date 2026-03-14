@@ -1,12 +1,9 @@
 <template>
   <div class="user-home-page">
-    <!-- 动态导航栏：根据登录状态显示不同内容 -->
+    <!-- 导航栏 -->
     <nav class="user-navbar">
       <div class="nav-container">
-        <div class="logo">
-          <el-icon :size="28" color="#6366f1"><Trophy /></el-icon>
-          <span>跃健定制</span>
-        </div>
+        <div class="logo">跃健定制</div>
         <div class="nav-links">
           <template v-if="isLogin">
             <router-link to="/user/home" class="nav-link">我的首页</router-link>
@@ -27,31 +24,17 @@
 
     <!-- 欢迎区 -->
     <header class="user-hero">
-      <div class="hero-bg-decoration">
-        <div class="circle circle-1"></div>
-        <div class="circle circle-2"></div>
-        <div class="circle circle-3"></div>
-      </div>
       <div class="hero-content">
-        <div class="welcome-icon">
-          <el-icon :size="64" color="white"><Sunny /></el-icon>
-        </div>
         <h1 v-if="isLogin">{{ welcomeWords }}, {{ username }}！</h1>
         <h1 v-else>欢迎来到跃健定制</h1>
-        <p v-if="isLogin" class="hero-subtitle">
-          <el-icon><Location /></el-icon>
-          {{ todayGoal }}
-        </p>
-        <p v-else class="hero-subtitle">发现适合你的运动，开启健康生活</p>
+        <p v-if="isLogin">{{ todayGoal }}</p>
+        <p v-else>发现适合你的运动，开启健康生活</p>
         <div class="hero-buttons">
           <button class="action-btn primary" @click="handleGeneratePlan" :disabled="generatePlanLoading">
-            <el-icon v-if="!generatePlanLoading"><Document /></el-icon>
-            <el-icon v-else><Loading /></el-icon>
-            {{ generatePlanLoading ? '跳转中...' : '生成计划' }}
+            {{ generatePlanLoading ? '跳转中...' : '📋 生成计划' }}
           </button>
           <button class="action-btn" @click="handleCheckIn">
-            <el-icon><Checked /></el-icon>
-            一键打卡
+            ✅ 一键打卡
           </button>
         </div>
       </div>
@@ -59,52 +42,27 @@
 
     <!-- 健身计划列表 -->
     <section class="recommend-section">
-      <div class="section-header">
-        <h2 class="section-title">
-          <el-icon :size="24" color="#6366f1"><Trophy /></el-icon>
-          {{ isLogin ? '我的健身计划' : '热门推荐课程' }}
-        </h2>
-        <el-tag v-if="isLogin && userPlans.length > 0" type="primary" effect="light" round>
-          共 {{ userPlans.length }} 个计划
-        </el-tag>
-      </div>
+      <h2 class="section-title">{{ isLogin ? '我的健身计划' : '热门推荐课程' }}</h2>
 
       <div class="course-grid" v-if="isLogin && userPlans.length > 0">
         <div class="course-card" v-for="plan in userPlans" :key="plan.planId" @click="showPlanDetail(plan)">
           <div class="course-card-header">
             <span class="course-tag">{{ plan.planType || '通用' }}</span>
-            <el-icon :size="20" color="#6366f1"><Star /></el-icon>
           </div>
           <div class="course-card-body">
             <h3>{{ plan.planName || '健身计划' }}</h3>
             <p>{{ getPlanDescription(plan) }}</p>
           </div>
           <div class="course-card-footer">
-            <div class="footer-item">
-              <el-icon :size="16" color="#9ca3af"><Timer /></el-icon>
-              <span>{{ plan.duration || '30 分钟' }}</span>
-            </div>
-            <div class="footer-item">
-              <el-icon :size="16" color="#f59e0b"><TrendCharts /></el-icon>
-              <span>{{ getPlanDifficulty(plan) }}</span>
-            </div>
-            <div class="footer-item">
-              <el-icon :size="16" color="#10b981"><Checked /></el-icon>
-              <span>{{ plan.checkInTimes || 0 }} 次</span>
-            </div>
+            <span class="difficulty">{{ getPlanDifficulty(plan) }}</span>
+            <span class="duration">{{ plan.duration || '30 分钟' }}</span>
           </div>
         </div>
       </div>
 
       <div class="empty-course-tip" v-else-if="isLogin">
-        <div class="empty-icon">
-          <el-icon :size="80" color="#a78bfa"><Document /></el-icon>
-        </div>
-        <h3>暂无健身计划</h3>
-        <p>开启您的第一个健身计划，迈向健康人生</p>
-        <button class="create-plan-btn" @click="handleGeneratePlan" :disabled="generatePlanLoading">
-          <el-icon v-if="!generatePlanLoading"><Plus /></el-icon>
-          <el-icon v-else><Loading /></el-icon>
+        <p>暂无健身计划，快去生成您的专属计划吧</p>
+        <button class="more-btn" @click="handleGeneratePlan" :disabled="generatePlanLoading">
           {{ generatePlanLoading ? '跳转中...' : '生成计划' }}
         </button>
       </div>
@@ -113,130 +71,76 @@
         <div class="course-card" v-for="item in recommendCourses" :key="item.id" @click="goToCourseDetail(item.id)">
           <div class="course-card-header">
             <span class="course-tag">{{ item.type || '通用' }}</span>
-            <el-icon :size="20" color="#6366f1"><Star /></el-icon>
           </div>
           <div class="course-card-body">
             <h3>{{ item.title }}</h3>
             <p>{{ item.desc }}</p>
           </div>
           <div class="course-card-footer">
-            <div class="footer-item">
-              <el-icon :size="16" color="#9ca3af"><Timer /></el-icon>
-              <span>{{ item.duration || '30 分钟' }}</span>
-            </div>
-            <div class="footer-item">
-              <el-icon :size="16" color="#f59e0b"><TrendCharts /></el-icon>
-              <span>{{ item.difficulty || '入门' }}</span>
-            </div>
+            <span class="difficulty">{{ item.difficulty || '入门' }}</span>
+            <span class="duration">{{ item.duration || '30 分钟' }}</span>
           </div>
         </div>
       </div>
 
       <div class="view-all-container" v-if="isLogin && userPlans.length > 0">
-        <button class="more-btn" @click="viewAllPlans">
-          <el-icon><ArrowRight /></el-icon>
-          查看所有计划
-        </button>
+        <button class="more-btn" @click="viewAllPlans">查看所有计划</button>
       </div>
     </section>
 
     <!-- 推荐动作 -->
     <section class="recommend-actions-section" v-if="isLogin">
-      <div class="section-header">
-        <h2 class="section-title">
-          <el-icon :size="24" color="#8b5cf6"><Dumbbell /></el-icon>
-          🏋️ 推荐动作
-        </h2>
-        <el-tag v-if="recommendedActions.length > 0" type="warning" effect="light" round>
-          共 {{ recommendedActions.length }} 个动作
-        </el-tag>
-      </div>
+      <h2 class="section-title">🏋️ 推荐动作</h2>
       <div class="course-grid" v-if="recommendedActions.length > 0">
         <div class="course-card" v-for="action in recommendedActions" :key="action.actionId" @click="showActionDetail(action)">
           <div class="course-card-header">
             <span class="course-tag">{{ action.difficultyName || '通用' }}</span>
-            <el-icon :size="20" color="#8b5cf6"><Star /></el-icon>
           </div>
           <div class="course-card-body">
             <h3>{{ action.name || '健身动作' }}</h3>
             <p>{{ getActionDescription(action) }}</p>
           </div>
           <div class="course-card-footer">
-            <div class="footer-item">
-              <el-icon :size="16" color="#ef4444"><Position /></el-icon>
-              <span>{{ action.targetMuscle || '全身' }}</span>
-            </div>
-            <div class="footer-item">
-              <el-icon :size="16" color="#10b981"><Money /></el-icon>
-              <span>{{ action.caloriesPerHour ? action.caloriesPerHour + '卡/小时' : '30 分钟' }}</span>
-            </div>
+            <span class="difficulty">{{ action.targetMuscle || '全身' }}</span>
+            <span class="duration">{{ action.caloriesPerHour ? action.caloriesPerHour + '卡/小时' : '30 分钟' }}</span>
           </div>
         </div>
       </div>
       <div class="empty-course-tip" v-else>
-        <div class="empty-icon">
-          <el-icon :size="80" color="#a78bfa"><Dumbbell /></el-icon>
-        </div>
-        <h3>暂无推荐动作</h3>
-        <p>探索更多健身动作，丰富训练内容</p>
+        <p>暂无推荐动作</p>
       </div>
       <div class="view-all-container">
-        <button class="more-btn" @click="viewAllActions">
-          <el-icon><ArrowRight /></el-icon>
-          查看更多动作
-        </button>
+        <button class="more-btn" @click="viewAllActions">查看更多动作</button>
       </div>
     </section>
 
     <!-- 推荐饮食 -->
     <section class="recommend-diets-section" v-if="isLogin">
-      <div class="section-header">
-        <h2 class="section-title">
-          <el-icon :size="24" color="#10b981"><Food /></el-icon>
-          🥗 推荐饮食
-        </h2>
-        <el-tag v-if="recommendedDiets.length > 0" type="success" effect="light" round>
-          共 {{ recommendedDiets.length }} 个计划
-        </el-tag>
-      </div>
+      <h2 class="section-title">🥗 推荐饮食</h2>
       <div class="course-grid" v-if="recommendedDiets.length > 0">
         <div class="course-card" v-for="diet in recommendedDiets" :key="diet.dietId" @click="showDietDetail(diet)">
           <div class="course-card-header">
             <span class="course-tag">{{ diet.mealType || '通用' }}</span>
-            <el-icon :size="20" color="#10b981"><Star /></el-icon>
           </div>
           <div class="course-card-body">
             <h3>{{ diet.dietName || '饮食计划' }}</h3>
             <p>{{ getDietDescription(diet) }}</p>
           </div>
           <div class="course-card-footer">
-            <div class="footer-item">
-              <el-icon :size="16" color="#f59e0b"><Food /></el-icon>
-              <span>{{ diet.nutrition || '均衡营养' }}</span>
-            </div>
-            <div class="footer-item">
-              <el-icon :size="16" color="#ef4444"><Money /></el-icon>
-              <span>{{ diet.calories ? diet.calories + '大卡' : '标准' }}</span>
-            </div>
+            <span class="difficulty">{{ diet.nutrition || '均衡营养' }}</span>
+            <span class="duration">{{ diet.calories ? diet.calories + '大卡' : '标准' }}</span>
           </div>
         </div>
       </div>
       <div class="empty-course-tip" v-else>
-        <div class="empty-icon">
-          <el-icon :size="80" color="#a78bfa"><Food /></el-icon>
-        </div>
-        <h3>暂无推荐饮食</h3>
-        <p>科学搭配饮食，助力健身目标</p>
+        <p>暂无推荐饮食</p>
       </div>
       <div class="view-all-container">
-        <button class="more-btn" @click="viewAllDiets">
-          <el-icon><ArrowRight /></el-icon>
-          查看更多饮食
-        </button>
+        <button class="more-btn" @click="viewAllDiets">查看更多饮食</button>
       </div>
     </section>
 
-    <!-- 计划详情弹窗 -->
+    <!-- 弹窗部分保持不变... -->
     <el-dialog v-model="planDetailVisible" title="健身计划详情" width="600px" :close-on-click-modal="false">
       <div v-if="currentPlan" class="plan-detail-content">
         <div class="plan-header">
@@ -281,7 +185,6 @@
       </template>
     </el-dialog>
 
-    <!-- 动作详情弹窗 -->
     <el-dialog v-model="actionDetailVisible" title="动作详情" width="600px" :close-on-click-modal="false">
       <div v-if="currentAction" class="action-detail-content">
         <div class="action-header">
@@ -319,7 +222,6 @@
       </template>
     </el-dialog>
 
-    <!-- 饮食详情弹窗 -->
     <el-dialog v-model="dietDetailVisible" title="饮食详情" width="600px" :close-on-click-modal="false">
       <div v-if="currentDiet" class="diet-detail-content">
         <div class="diet-header">
@@ -363,28 +265,10 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import {
-  Trophy,
-  Sunny,
-  Location,
-  Document,
-  Loading,
-  Checked,
-  Star,
-  Timer,
-  TrendCharts,
-  ArrowRight,
-  Dumbbell,
-  Position,
-  Money,
-  Food,
-  Plus
-} from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const router = useRouter()
 
-// 核心状态
 const isLogin = ref(false)
 const username = ref('')
 const generatePlanLoading = ref(false)
@@ -395,7 +279,6 @@ const currentAction = ref(null)
 const dietDetailVisible = ref(false)
 const currentDiet = ref(null)
 
-// 个性化欢迎语
 const welcomeWords = computed(() => {
   const hour = new Date().getHours()
   if (hour < 9) return '早上好'
@@ -405,19 +288,11 @@ const welcomeWords = computed(() => {
   return '夜深了'
 })
 
-// 今日目标
 const todayGoal = computed(() => {
-  const goals = [
-    '完成 1 组核心训练',
-    '打卡 30 分钟有氧运动',
-    '喝够 2000ml 水',
-    '保持 8 小时睡眠',
-    '控制饮食热量摄入'
-  ]
+  const goals = ['完成 1 组核心训练', '打卡 30 分钟有氧运动', '喝够 2000ml 水', '保持 8 小时睡眠', '控制饮食热量摄入']
   return goals[Math.floor(Math.random() * goals.length)]
 })
 
-// 获取计划描述
 const getPlanDescription = (plan) => {
   if (plan.description) return plan.description
   const typeDescriptions = {
@@ -429,7 +304,6 @@ const getPlanDescription = (plan) => {
   return typeDescriptions[plan.planType] || '个性化定制训练方案'
 }
 
-// 获取计划难度
 const getPlanDifficulty = (plan) => {
   if (plan.difficulty) return plan.difficulty
   const typeDifficulties = {
@@ -441,7 +315,6 @@ const getPlanDifficulty = (plan) => {
   return typeDifficulties[plan.planType] || '入门'
 }
 
-// 获取动作描述
 const getActionDescription = (action) => {
   if (action.description) return action.description
   const defaultDescriptions = {
@@ -457,13 +330,11 @@ const getActionDescription = (action) => {
   return '科学训练，全面提升身体素质'
 }
 
-// 显示动作详情
 const showActionDetail = async (action) => {
   currentAction.value = action
   actionDetailVisible.value = true
 }
 
-// 跳转到动作详情页
 const goToActionDetailPage = (actionId) => {
   if (actionId) {
     actionDetailVisible.value = false
@@ -471,13 +342,11 @@ const goToActionDetailPage = (actionId) => {
   }
 }
 
-// 显示饮食详情
 const showDietDetail = async (diet) => {
   currentDiet.value = diet
   dietDetailVisible.value = true
 }
 
-// 跳转到饮食详情页
 const goToDietDetailPage = (dietId) => {
   if (dietId) {
     dietDetailVisible.value = false
@@ -485,7 +354,6 @@ const goToDietDetailPage = (dietId) => {
   }
 }
 
-// 获取饮食描述
 const getDietDescription = (diet) => {
   if (diet.materials) return diet.materials
   const defaultDescriptions = {
@@ -500,19 +368,16 @@ const getDietDescription = (diet) => {
   return '科学搭配，均衡营养'
 }
 
-// 推荐课程数据
 const recommendCourses = ref([
   { id: 1, title: '7 天燃脂计划', desc: '高效燃脂，轻松瘦身', type: '减脂', difficulty: '入门', duration: '25 分钟' },
   { id: 2, title: '核心力量训练', desc: '强化核心，提升稳定性', type: '力量', difficulty: '中级', duration: '40 分钟' },
   { id: 3, title: '瑜伽入门', desc: '放松身心，提升柔韧性', type: '拉伸', difficulty: '新手', duration: '30 分钟' }
 ])
 
-// 用户健身计划
 const userPlans = ref([])
 const recommendedActions = ref([])
 const recommendedDiets = ref([])
 
-// 获取用户健身计划
 const fetchUserPlans = async () => {
   try {
     const response = await request.get('/fitnessplan/list', {
@@ -529,7 +394,6 @@ const fetchUserPlans = async () => {
   }
 }
 
-// 获取计划动作
 const getPlanActions = () => {
   if (!currentPlan.value) return []
   return currentPlan.value.exerciseActionsWithReps ||
@@ -540,17 +404,14 @@ const getPlanActions = () => {
       []
 }
 
-// 获取动作名称
 const getActionName = (action) => {
   return action.actionName || action.exerciseActionDetailResponse?.actionName || action.name || '未知动作'
 }
 
-// 获取目标肌群
 const getTargetMuscle = (action) => {
   return action.targetMuscle || action.exerciseActionDetailResponse?.targetMuscle || action.muscle || '全身'
 }
 
-// 显示计划详情
 const showPlanDetail = async (plan) => {
   try {
     const response = await request.get(`/fitnessplan/${plan.planId}`)
@@ -566,7 +427,6 @@ const showPlanDetail = async (plan) => {
   }
 }
 
-// 跳转到计划详情页
 const goToPlanDetailPage = (planId) => {
   if (planId) {
     planDetailVisible.value = false
@@ -574,7 +434,6 @@ const goToPlanDetailPage = (planId) => {
   }
 }
 
-// 获取推荐动作
 const fetchRecommendedActions = async () => {
   try {
     const response = await request.get('/exercise-action/list', {
@@ -593,7 +452,6 @@ const fetchRecommendedActions = async () => {
   }
 }
 
-// 获取推荐饮食
 const fetchRecommendedDiets = async () => {
   try {
     const response = await request.get('/diet-plan/page', {
@@ -612,7 +470,6 @@ const fetchRecommendedDiets = async () => {
   }
 }
 
-// 刷新数据
 const refreshData = () => {
   fetchUserPlans()
   fetchRecommendedActions()
@@ -623,7 +480,6 @@ router.afterEach(() => {
   refreshData()
 })
 
-// 初始化
 onMounted(() => {
   const token = localStorage.getItem('token') || sessionStorage.getItem('token')
   const storedUsername = localStorage.getItem('username') || sessionStorage.getItem('username')
@@ -637,7 +493,6 @@ onMounted(() => {
   }
 })
 
-// 跳转课程详情
 const goToCourseDetail = (courseId) => {
   if (!isLogin.value) {
     ElMessage.info('请先登录，解锁更多课程内容')
@@ -647,22 +502,18 @@ const goToCourseDetail = (courseId) => {
   router.push(`/course/${courseId}`)
 }
 
-// 查看所有计划
 const viewAllPlans = () => {
   router.push('/fitness/list')
 }
 
-// 查看所有动作
 const viewAllActions = () => {
   router.push('/exercise/list')
 }
 
-// 查看所有饮食
 const viewAllDiets = () => {
   router.push('/diet/list')
 }
 
-// 生成计划
 const handleGeneratePlan = async () => {
   if (!isLogin.value) {
     ElMessage.info('请先登录，才能生成专属健身计划')
@@ -681,7 +532,6 @@ const handleGeneratePlan = async () => {
   }
 }
 
-// 一键打卡
 const handleCheckIn = () => {
   if (!isLogin.value) {
     ElMessage.info('请先登录，才能进行打卡操作')
@@ -691,7 +541,6 @@ const handleCheckIn = () => {
   router.push('/fitness/check-in-summary')
 }
 
-// 退出登录
 const handleLogout = async () => {
   try {
     await ElMessageBox.confirm('确定要退出登录吗？', '提示', {
@@ -722,18 +571,17 @@ const handleLogout = async () => {
 <style scoped>
 .user-home-page {
   min-height: 100vh;
-  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+  background-color: #f5f7fa;
   font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
 .user-navbar {
-  background: linear-gradient(135deg, #ffffff 0%, #f8f9ff 100%);
-  box-shadow: 0 2px 12px rgba(99, 102, 241, 0.1);
+  background-color: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
   padding: 1rem 0;
   position: sticky;
   top: 0;
   z-index: 100;
-  backdrop-filter: blur(10px);
 }
 
 .nav-container {
@@ -746,12 +594,9 @@ const handleLogout = async () => {
 }
 
 .logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   font-size: 1.5rem;
   font-weight: 700;
-  color: #6366f1;
+  color: #646cff;
   letter-spacing: 0.5px;
 }
 
@@ -772,11 +617,11 @@ const handleLogout = async () => {
 }
 
 .nav-link:hover {
-  color: #6366f1;
+  color: #646cff;
 }
 
 .nav-link.router-link-active {
-  color: #6366f1;
+  color: #646cff;
 }
 
 .nav-link.router-link-active::after {
@@ -786,12 +631,12 @@ const handleLogout = async () => {
   left: 0;
   width: 100%;
   height: 2px;
-  background-color: #6366f1;
+  background-color: #646cff;
   border-radius: 1px;
 }
 
 .user-name-tag {
-  color: #6366f1;
+  color: #646cff;
   font-weight: 500;
   background-color: #f0f0ff;
   padding: 0.3rem 0.8rem;
@@ -800,8 +645,8 @@ const handleLogout = async () => {
 }
 
 .login-btn {
-  color: #6366f1;
-  border: 1px solid #6366f1;
+  color: #646cff;
+  border: 1px solid #646cff;
   padding: 0.5rem 1rem;
   border-radius: 6px;
 }
@@ -812,7 +657,7 @@ const handleLogout = async () => {
 
 .register-btn {
   color: #fff;
-  background-color: #6366f1;
+  background-color: #646cff;
   padding: 0.5rem 1rem;
   border-radius: 6px;
 }
@@ -837,65 +682,22 @@ const handleLogout = async () => {
 }
 
 .user-hero {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-  padding: 6rem 2rem;
+  padding: 5rem 2rem;
   text-align: center;
   position: relative;
   overflow: hidden;
 }
 
-.hero-bg-decoration {
+.user-hero::before {
+  content: '';
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.circle {
-  position: absolute;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-  animation: float 20s infinite ease-in-out;
-}
-
-.circle-1 {
-  width: 300px;
-  height: 300px;
-  top: -100px;
-  left: -100px;
-  animation-delay: 0s;
-}
-
-.circle-2 {
-  width: 200px;
-  height: 200px;
-  bottom: -50px;
-  right: -50px;
-  animation-delay: 7s;
-}
-
-.circle-3 {
-  width: 150px;
-  height: 150px;
-  top: 50%;
-  right: 10%;
-  animation-delay: 14s;
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-  }
-  33% {
-    transform: translate(30px, -30px) scale(1.1);
-  }
-  66% {
-    transform: translate(-20px, 20px) scale(0.9);
-  }
+  background: radial-gradient(circle at 20% 80%, rgba(255,255,255,0.1) 0%, transparent 40%);
 }
 
 .hero-content {
@@ -905,35 +707,17 @@ const handleLogout = async () => {
   margin: 0 auto;
 }
 
-.welcome-icon {
-  width: 100px;
-  height: 100px;
-  margin: 0 auto 20px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-}
-
 .hero-content h1 {
-  font-size: 3rem;
+  font-size: 2.5rem;
   margin-bottom: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 1px;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
-.hero-subtitle {
-  font-size: 1.3rem;
+.hero-content p {
+  font-size: 1.2rem;
   margin-bottom: 2rem;
-  opacity: 0.95;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  opacity: 0.9;
 }
 
 .hero-buttons {
@@ -942,7 +726,6 @@ const handleLogout = async () => {
   justify-content: center;
   align-items: center;
   margin-top: 2rem;
-  flex-wrap: wrap;
 }
 
 .action-btn {
@@ -957,7 +740,6 @@ const handleLogout = async () => {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  backdrop-filter: blur(10px);
 }
 
 .action-btn:disabled {
@@ -968,14 +750,13 @@ const handleLogout = async () => {
 }
 
 .action-btn.primary {
-  background: rgba(255, 255, 255, 0.25);
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-  border: 2px solid rgba(255, 255, 255, 0.5);
 }
 
 .action-btn:not(.primary) {
   background: white;
-  color: #6366f1;
+  color: #667eea;
 }
 
 .action-btn:hover:not(:disabled) {
@@ -983,72 +764,70 @@ const handleLogout = async () => {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
 }
 
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
+.recommend-section,
+.recommend-actions-section,
+.recommend-diets-section {
+  max-width: 1200px;
+  margin: 4rem auto;
+  padding: 0 2rem;
 }
 
 .section-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
   font-size: 1.8rem;
-  color: #1f2937;
-  font-weight: 700;
+  margin-bottom: 2rem;
+  color: #222;
+  font-weight: 600;
   position: relative;
+  padding-left: 1rem;
 }
 
 .section-title::before {
   content: '';
   position: absolute;
-  left: -20px;
+  left: 0;
   top: 50%;
   transform: translateY(-50%);
-  width: 6px;
-  height: 28px;
-  background: linear-gradient(180deg, #6366f1 0%, #8b5cf6 100%);
-  border-radius: 3px;
+  width: 4px;
+  height: 1.5rem;
+  background-color: #646cff;
+  border-radius: 2px;
 }
 
 .course-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 2rem;
 }
 
 .course-card {
-  background: white;
-  border-radius: 16px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  padding: 0;
   overflow: hidden;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.1);
-  border: 2px solid transparent;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .course-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 12px 24px rgba(99, 102, 241, 0.2);
-  border-color: #6366f1;
+  transform: translateY(-6px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+  border-color: #646cff;
 }
 
 .course-card-header {
-  padding: 1.2rem 1.5rem;
-  background: linear-gradient(135deg, #e0e7ff 0%, #ddd6fe 100%);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  padding: 1rem 1.5rem;
+  background-color: #f8f9ff;
+  border-bottom: 1px solid #eee;
 }
 
 .course-tag {
   font-size: 12px;
-  color: #6366f1;
-  background-color: white;
-  padding: 0.3rem 0.8rem;
-  border-radius: 6px;
-  font-weight: 600;
+  color: #646cff;
+  background-color: #e0e7ff;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
 }
 
 .course-card-body {
@@ -1056,81 +835,37 @@ const handleLogout = async () => {
 }
 
 .course-card-body h3 {
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   margin-bottom: 0.8rem;
-  color: #1f2937;
-  font-weight: 700;
+  color: #333;
+  font-weight: 600;
 }
 
 .course-card-body p {
-  color: #6b7280;
-  font-size: 0.95rem;
-  line-height: 1.6;
+  color: #666;
+  font-size: 0.9rem;
+  line-height: 1.5;
 }
 
 .course-card-footer {
   padding: 1rem 1.5rem;
-  background: #f9fafb;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid #eee;
   display: flex;
-  justify-content: space-around;
+  justify-content: space-between;
   align-items: center;
-}
-
-.footer-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: #6b7280;
+  font-size: 12px;
+  color: #999;
 }
 
 .empty-course-tip {
   text-align: center;
-  padding: 5rem 0;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.1);
-}
-
-.empty-icon {
-  margin-bottom: 24px;
-  opacity: 0.6;
-}
-
-.empty-course-tip h3 {
-  font-size: 1.5rem;
-  color: #6366f1;
-  margin-bottom: 12px;
-  font-weight: 600;
+  padding: 4rem 0;
+  color: #999;
 }
 
 .empty-course-tip p {
-  color: #9ca3af;
+  margin-bottom: 1.5rem;
   font-size: 1rem;
-  margin-bottom: 24px;
-}
-
-.create-plan-btn {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  color: white;
-  border: none;
-  padding: 1rem 3rem;
-  border-radius: 12px;
-  font-size: 1.1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 auto;
-}
-
-.create-plan-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
 }
 
 .view-all-container {
@@ -1140,32 +875,47 @@ const handleLogout = async () => {
 }
 
 .more-btn {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  color: white;
+  margin-top: 2rem;
+  padding: 0.9rem 2.5rem;
+  background-color: #646cff;
+  color: #fff;
   border: none;
-  padding: 1rem 3rem;
-  border-radius: 12px;
+  border-radius: 8px;
   cursor: pointer;
-  font-size: 1.1rem;
-  font-weight: 600;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  font-size: 1rem;
+  font-weight: 500;
+  transition: background-color 0.3s ease;
+}
+
+.more-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 .more-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+  background-color: #535bf2;
 }
 
-.recommend-section,
-.recommend-actions-section,
-.recommend-diets-section {
-  max-width: 1200px;
-  margin: 4rem auto;
-  padding: 0 2rem;
+.create-plan-btn {
+  margin-top: 1.5rem;
+  padding: 0.9rem 2.5rem;
+  background-color: #646cff;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 500;
+  transition: background-color 0.3s ease;
+}
+
+.create-plan-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.create-plan-btn:hover:not(:disabled) {
+  background-color: #535bf2;
 }
 
 .plan-detail-content,
@@ -1290,8 +1040,22 @@ const handleLogout = async () => {
     padding: 1rem;
   }
 
+  .nav-links {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .user-hero {
+    padding: 3rem 1rem;
+  }
+
   .hero-content h1 {
     font-size: 2rem;
+  }
+
+  .hero-content p {
+    font-size: 1rem;
   }
 
   .hero-buttons {
@@ -1304,15 +1068,14 @@ const handleLogout = async () => {
     max-width: 280px;
   }
 
+  .recommend-section {
+    margin: 2rem auto;
+    padding: 0 1rem;
+  }
+
   .course-grid {
     grid-template-columns: 1fr;
     gap: 1.5rem;
-  }
-
-  .section-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
   }
 }
 </style>
