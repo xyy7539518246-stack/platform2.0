@@ -15,7 +15,7 @@
             </el-tag>
             <el-tag size="large" effect="light" type="warning">
               <el-icon style="margin-right: 4px;"><Food /></el-icon>
-              {{ dietDetail?.calories }} 大卡
+              {{ dietDetail?.calorieKcal }} 大卡
             </el-tag>
             <el-tag v-if="dietDetail?.nutrition" size="large" effect="light" type="primary">
               {{ dietDetail?.nutrition }}
@@ -57,7 +57,7 @@
               <el-descriptions-item label="热量值" label-class-name="desc-label">
                 <div class="calories-info">
                   <el-icon :size="24" color="#f56c6c"><Warning /></el-icon>
-                  <span class="calories-value">{{ dietDetail.calories }}</span>
+                  <span class="calories-value">{{ dietDetail?.calorieKcal }}</span>
                   <span class="calories-unit">大卡</span>
                 </div>
               </el-descriptions-item>
