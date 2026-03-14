@@ -36,11 +36,11 @@
         </template>
 
         <el-table
-            :data="planList"
-            style="width: 100%"
+            :data="planList"            style="width: 100%"
             :header-cell-style="{ background: '#f0f8ff', color: '#333' }"
             :cell-style="{ padding: '12px 0' }"
             highlight-current-row
+            v-loading="loading"
         >
           <el-table-column prop="planName" label="计划名称" min-width="180">
             <template #default="scope">
@@ -142,13 +142,25 @@
         </el-table>
 
         <el-empty v-if="planList.length === 0" description="暂无健身计划，快去创建一个吧" :image-size="200" />
+        <!-- 分页组件 -->
+        <div class="pagination-container">
+          <el-pagination
+              v-model:current-page="pagination.pageNum"
+              v-model:page-size="pagination.pageSize"
+              :page-sizes="[10, 20, 50, 100]"
+              layout="total, sizes, prev, pager, next, jumper"
+              :total="pagination.total"
+              @size-change="handleSizeChange"
+              @current-change="handlePageChange"
+          />
+        </div>
       </el-card>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useRouter } from 'vue-router';
 import {
@@ -168,6 +180,14 @@ import { getMyPlanList, deletePlan, checkInPlan } from '@/api/fitness';
 const router = useRouter();
 const planList = ref([]);
 const checkingInIds = ref([]);
+const loading = ref(false);
+
+// 分页配置
+const pagination = reactive({
+  pageNum: 1,
+  pageSize: 10,
+  total: 0
+});
 
 // 获取打卡百分比
 const getCheckInPercentage = (row) => {
@@ -187,7 +207,8 @@ const getProgressColor = (row) => {
 // 获取打卡文本
 const getCheckInText = (row) => {
   const checkInTimes = row.checkInTimes || 0;
-  return `已打卡 ${checkInTimes} 次`;
+  const duration = row.duration || 1;
+  return `${checkInTimes}/${duration}周`;
 };
 
 // 格式化时间
@@ -204,17 +225,38 @@ const formatTime = (time) => {
 
 // 获取计划列表
 const fetchPlanList = async () => {
+  loading.value = true;
   try {
-    const res = await getMyPlanList();
+    const res = await getMyPlanList({
+      current: pagination.pageNum,
+      pageSize: pagination.pageSize,
+      status: 'ON_GOING' // 只显示进行中的计划
+    });
     if (res.code === 200) {
-      planList.value = res.data?.records || res.data || [];
+      planList.value = res.data?.records || [];
+      pagination.total = res.data?.total || 0;
       console.log('计划列表:', planList.value);
     }
   } catch (error) {
     console.error('获取计划列表失败：', error);
     ElMessage.error('获取计划列表失败，请稍后重试');
+  } finally {
+    loading.value = false;
   }
 };
+
+// 分页变化处理
+const handleSizeChange = (size) => {
+  pagination.pageSize = size;
+  pagination.pageNum = 1;
+  fetchPlanList();
+};
+
+const handlePageChange = (page) => {
+  pagination.pageNum = page;
+  fetchPlanList();
+};
+
 
 // 删除计划
 const handleDelete = async (planId) => {
@@ -445,6 +487,14 @@ onMounted(() => {
 
 .progress-bar {
   width: 100%;
+}
+
+
+/* 分页容器 */
+.pagination-container {
+  display: flex;
+  justify-content: center;
+  padding: 24px 0;
 }
 
 /* 操作按钮 */

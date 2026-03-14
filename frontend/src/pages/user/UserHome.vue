@@ -418,11 +418,23 @@ const getPlanActions = () => {
 }
 
 const getActionName = (action) => {
-  return action.actionName || action.exerciseActionDetailResponse?.actionName || action.name || '未知动作'
+  // 后端返回的结构是 { action: {...}, reps: 10 }
+  // 所以需要访问 action.action.actionName
+  return action.action?.actionName ||
+      action.action?.name ||
+      action.actionName ||
+      action.exerciseActionDetailResponse?.actionName ||
+      action.name ||
+      '未知动作'
 }
 
 const getTargetMuscle = (action) => {
-  return action.targetMuscle || action.exerciseActionDetailResponse?.targetMuscle || action.muscle || '全身'
+  return action.action?.targetMuscle ||
+      action.action?.muscle ||
+      action.targetMuscle ||
+      action.exerciseActionDetailResponse?.targetMuscle ||
+      action.muscle ||
+      '全身'
 }
 
 const showPlanDetail = async (plan) => {

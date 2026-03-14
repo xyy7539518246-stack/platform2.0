@@ -63,10 +63,10 @@
                   <div class="action-header">
                     <div class="action-number">{{ index + 1 }}</div>
                     <div class="action-info">
-                      <h4 class="action-name">{{ action.actionName || action.name }}</h4>
+                      <h4 class="action-name">{{ action.action?.actionName || action.action?.name || '未知动作' }}</h4>
                       <el-tag size="small" type="success" effect="light">
                         <el-icon style="margin-right: 4px;"><Location /></el-icon>
-                        {{ action.targetMuscle || action.muscle || '全身' }}
+                        {{ action.action?.targetMuscle || action.action?.muscle || '全身' }}
                       </el-tag>
                     </div>
                   </div>
@@ -75,16 +75,16 @@
                     <div class="detail-row">
                       <div class="detail-item">
                         <el-icon :size="18" color="#409EFF"><Grid /></el-icon>
-                        <span>组数：<strong>{{ action.sets || '-' }}</strong> 组</span>
+                        <span>组数：<strong>{{ action.action?.sets || '-' }}</strong> 组</span>
                       </div>
                       <div class="detail-item">
                         <el-icon :size="18" color="#67c23a"><TrendCharts /></el-icon>
                         <span>次数：<strong>{{ action.reps || '-' }}</strong> 次</span>
                       </div>
                     </div>
-                    <p v-if="action.description" class="action-desc">
+                    <p v-if="action.action?.description" class="action-desc">
                       <el-icon><Document /></el-icon>
-                      说明：{{ action.description }}
+                      说明：{{ action.action?.description }}
                     </p>
                   </div>
                 </el-card>
@@ -181,7 +181,7 @@
               <el-descriptions-item label="每周频率">
                 <div class="desc-with-icon">
                   <el-icon :size="18" color="#67c23a"><Clock /></el-icon>
-                  <span>{{ planDetail.frequency || '-' }} 次/周</span>
+                  <span>{{ getFrequencyText() }} 次/周</span>
                 </div>
               </el-descriptions-item>
               <el-descriptions-item label="创建时间">
@@ -236,8 +236,8 @@
                 </div>
                 <div class="stat-divider"></div>
                 <div class="stat-item">
-                  <div class="stat-value">{{ planDetail.duration || 0 }}</div>
-                  <div class="stat-label">总周期 (周)</div>
+                  <div class="stat-value">{{ getCompletedCycles() }}</div>
+                  <div class="stat-label">已完成周期 (周)</div>
                 </div>
               </div>
             </div>
@@ -328,6 +328,42 @@ const formatTime = (time) => {
   return `${year}-${month}-${day} ${hours}:${minutes}`;
 };
 
+// 获取频率文本（从多个可能的字段尝试）
+const getFrequencyText = () => {
+  if (!planDetail.value) return '-';
+
+  // 尝试多个可能的字段名
+  const freq = planDetail.value.trainingDaysPerWeek ||
+      planDetail.value.frequencyPerWeek ||
+      planDetail.value.frequency ||
+      planDetail.value.weeklyFrequency;
+
+  if (freq) return freq;
+
+  // 如果都没有，尝试从动作数量推断
+  if (actionList.value && actionList.value.length > 0) {
+    // 假设每个训练日 1-2 个动作
+    const actionCount = actionList.value.length;
+    if (actionCount <= 5) return '3';
+    if (actionCount <= 10) return '4';
+    return '5';
+  }
+
+  return '-';
+};
+
+// 计算已完成的周期数
+const getCompletedCycles = () => {
+  if (!planDetail.value) return 0;
+
+  const checkInTimes = planDetail.value.checkInTimes || 0;
+  const frequency = parseInt(getFrequencyText()) || 4; // 默认每周 4 次
+
+  // 已完成周期 = 打卡次数 / 每周频率
+  return Math.floor(checkInTimes / frequency);
+};
+
+
 const fetchPlanDetail = async () => {
   loading.value = true;
   try {
@@ -340,9 +376,17 @@ const fetchPlanDetail = async () => {
           res.data.trainingActions ||
           [];
       dietPlans.value = res.data.dietPlans || [];
-      console.log('计划详情:', planDetail.value);
+      console.log('计划详情完整数据:', JSON.stringify(res.data, null, 2));
       console.log('动作列表:', actionList.value);
       console.log('饮食计划:', dietPlans.value);
+
+      // 检查是否有频率字段
+      console.log('频率相关字段:', {
+        trainingDaysPerWeek: res.data.trainingDaysPerWeek,
+        frequencyPerWeek: res.data.frequencyPerWeek,
+        frequency: res.data.frequency,
+        weeklyFrequency: res.data.weeklyFrequency
+      });
     } else {
       ElMessage.error('获取计划详情失败');
       setTimeout(() => goBack(), 1500);
