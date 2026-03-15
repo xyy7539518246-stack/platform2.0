@@ -32,6 +32,10 @@ public class UserRegisterRequest {
     @Pattern(regexp = "^1[3-9]\\d{9}$", message = "手机号格式不正确")
     private String phone;
 
+    // 新增：验证码字段
+    @NotBlank(message = "验证码不能为空")
+    private String verificationCode;
+
     @NotNull(message = "年龄不能为空")
     @Min(value = 0, message = "年龄不能小于 0 岁")
     @Max(value = 120, message = "年龄不能大于 120 岁")

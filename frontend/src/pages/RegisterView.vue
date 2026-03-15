@@ -27,6 +27,28 @@
         />
         <span class="error-tip" v-if="phoneError">请输入有效的 11 位手机号</span>
       </div>
+      <!-- 新增：验证码 -->
+      <div class="form-item">
+        <label>验证码 <span class="required">*</span></label>
+        <div class="code-input-wrapper">
+          <input
+              v-model="form.verificationCode"
+              type="text"
+              placeholder="请输入 6 位验证码"
+              maxlength="6"
+              :class="{ 'error-input': verificationCodeError }"
+          />
+          <button
+              type="button"
+              class="send-code-btn"
+              :disabled="countdown > 0"
+              @click="handleSendCode"
+          >
+            {{ countdown > 0 ? `${countdown}s 后重发` : '获取验证码' }}
+          </button>
+        </div>
+        <span class="error-tip" v-if="verificationCodeError">请输入验证码</span>
+      </div>
 
       <!-- 邮箱（选填） -->
       <div class="form-item">
@@ -195,16 +217,22 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch, computed } from 'vue'
+import { ref, onMounted, watch, computed, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
+
+
 
 const router = useRouter()
 const loading = ref(false)
+const countdown = ref(0)
+let countdownTimer = null
 
 // 错误状态
 const usernameError = ref(false)
 const phoneError = ref(false)
+const verificationCodeError = ref(false)
 const emailError = ref(false)
 const passwordError = ref(false)
 const confirmPwdError = ref(false)
@@ -235,12 +263,13 @@ const bmiCategory = computed(() => {
 const form = ref({
   username: '',
   phone: '',
+  verificationCode: '',
   email: '',
   password: '',
   confirmPassword: '',
   gender: '',
   birthday: '',
-  age: 0,  // 改为 0，避免 null 导致输入框显示异常
+  age: 0,
   height: 0.0,
   weight: 0,
   fitnessGoal: ''
@@ -255,6 +284,33 @@ watch([() => form.value.height, () => form.value.weight], () => {
     bmiValue.value = ''
   }
 })
+// 新增：发送验证码
+const handleSendCode = async () => {
+  if (!/^1[3-9]\d{9}$/.test(form.value.phone)) {
+    ElMessage.error('请输入正确的手机号')
+    return
+  }
+
+  try {
+    await request.post('/user/send-code', {
+      account: form.value.phone,
+      type: 'REGISTER'
+    })
+
+    ElMessage.success('验证码已发送，请注意查收')
+
+    // 开始倒计时
+    countdown.value = 60
+    countdownTimer = setInterval(() => {
+      countdown.value--
+      if (countdown.value <= 0) {
+        clearInterval(countdownTimer)
+      }
+    }, 1000)
+  } catch (error) {
+    ElMessage.error(error.response?.data?.msg || '发送验证码失败')
+  }
+}
 
 // 生日自动计算年龄
 const calculateAgeFromBirthday = () => {
@@ -354,7 +410,14 @@ const validateForm = () => {
   checkGender()
   checkHeight()
   checkWeight()
-  
+
+  // 验证码验证
+  if (!form.value.verificationCode) {
+    verificationCodeError.value = true
+    return false
+  }
+  verificationCodeError.value = false
+
   // 生日和年龄验证
   if (!form.value.birthday) {
     birthdayError.value = true
@@ -368,10 +431,11 @@ const validateForm = () => {
 
     // 健身目标验证
   checkFitnessGoal()
-  
+
   return !([
     usernameError.value,
     phoneError.value,
+    verificationCodeError.value,
     emailError.value,
     passwordError.value,
     confirmPwdError.value,
@@ -398,6 +462,7 @@ const handleRegister = async () => {
     const registerData = {
       username: form.value.username,
       phone: form.value.phone,
+      verificationCode: form.value.verificationCode,
       password: form.value.password,
       confirmPassword : form.value.confirmPassword,
       gender: form.value.gender,
@@ -430,7 +495,13 @@ const handleRegister = async () => {
   }
 }
 
-// ... existing code ...
+// 组件销毁时清理定时器
+onUnmounted(() => {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+  }
+})
+
 
 </script>
 
@@ -587,5 +658,40 @@ input:focus, select:focus {
     max-width: 90%;
     padding: 1.5rem;
   }
+}
+/* 验证码输入框与按钮布局 */
+.code-input-wrapper {
+  display: flex;
+  gap: 10px;
+}
+
+.code-input-wrapper input {
+  flex: 1;
+}
+
+.send-code-btn {
+  padding: 0.85rem 1.2rem;
+  background: #fff;
+  border: 1px solid #646cff;
+  color: #646cff;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.send-code-btn:hover:not(:disabled) {
+  background: #f0f0ff;
+  color: #535bf2;
+  border-color: #535bf2;
+}
+
+.send-code-btn:disabled {
+  background: #e0e0e0;
+  border-color: #ccc;
+  color: #999;
+  cursor: not-allowed;
 }
 </style>

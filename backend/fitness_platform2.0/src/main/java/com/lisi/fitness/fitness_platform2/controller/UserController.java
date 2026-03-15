@@ -36,6 +36,7 @@ public class UserController {
     @Autowired
     private VerificationCodeService verificationCodeService;
 
+
     @PostMapping("/register")
     public Result<Boolean> register(@RequestBody @Validated UserRegisterRequest request) {
         log.info("=== 收到注册请求 ===");
@@ -44,6 +45,18 @@ public class UserController {
 
         if (!request.getPassword().equals(request.getConfirmPassword())) {
             return Result.fail("两次输入的密码不一致");
+        }
+
+        // 新增：验证验证码
+        try {
+            verificationCodeService.verifyCode(
+                    request.getPhone(),
+                    request.getVerificationCode(),
+                    "REGISTER"
+            );
+        } catch (IllegalArgumentException e) {
+            log.error("验证码验证失败：{}", e.getMessage());
+            return Result.fail(e.getMessage());
         }
 
         UserPO user = new UserPO();
